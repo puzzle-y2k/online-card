@@ -12,7 +12,7 @@ This file provides guidance to Codex (claude.ai/code) when working with code in 
 
 ## 실행
 
-- 서버 모드: `node server.js`(또는 `npm start`), Node 22 이상. 환경 변수(`PORT`, `HOST`, `DATA_DIR`, `PUBLIC_URL`, `TRUST_PROXY`, `INDEXNOW_KEY`)와 배포·백업·보안 메모는 `README.md`에 있다. 켜면 이 컴퓨터 주소와 같은 와이파이 휴대폰용 주소(QR 시험용)를 출력한다.
+- 서버 모드: `node server.js`(또는 `npm start`), Node 22 이상. 환경 변수(`PORT`, `HOST`, `DATA_DIR`, `PUBLIC_URL`, `TRUST_PROXY`, `INDEXNOW_KEY`)와 배포·백업·보안 메모는 `SERVER.md`에 있다(`README.md`는 서비스 소개). 켜면 이 컴퓨터 주소와 같은 와이파이 휴대폰용 주소(QR 시험용)를 출력한다.
 - 데이터는 `data/`(`db.json`, 올린 파일 `files/`, 하루 한 번 백업 `backups/` 7개)에 쌓이고 `.gitignore`에 들어 있다. 같은 `DATA_DIR`로 서버를 두 개 켤 수 없다(`server.lock`).
 - 데모 모드: 브라우저에서 `index.html`을 바로 연다(macOS: `open index.html`). 수정한 뒤에는 새로고침해서 확인한다.
 - 테스트: `npm test`(= `node --test tests/`, `tests/index.js`가 모든 `*.test.js`를 불러옴). 하나만 돌릴 때는 `node --test tests/cards.test.js`. 화면 스크립트는 `node --check 파일.js`로 문법만 확인한다(`package.json`의 `"type": "module"` 때문에 ESM으로 읽지만 통과한다). 화면은 브라우저로 직접 확인한다.
@@ -35,8 +35,8 @@ This file provides guidance to Codex (claude.ai/code) when working with code in 
   - 그래서 리셋 같은 전역 규칙(`* { box-sizing: border-box; }` 등)과 색 변수는 페이지 CSS마다 따로 넣어야 한다.
 - 서버(`server/`):
   - 모듈: `app.js`(라우팅), `http.js`(보안 헤더·CSP·본문 크기·시간 제한), `static.js`(파일 허용 목록), `db.js`(JSON 저장소), `auth.js`, `account.js`, `cards.js`, `files.js`, `stats.js`, `company.js`, `seo.js`(`/c/:slug` 렌더링·robots·sitemap), `indexnow.js`, `ratelimit.js`, `lock.js`, `admin.js`(운영자 도구).
-  - API 목록과 오류 코드는 `README.md`의 'API 요약'에 있다. 오류는 `{ error: { code, message, field } }` 모양이고 `message`는 사용자에게 그대로 보여 주는 한국어다.
-  - 저장은 `data/db.json` 하나다. 바꾸는 요청은 하나의 트랜잭션으로 처리해서 디스크에 기록(fsync)한 뒤에 답하고, 저장이 안 되면 바꾼 내용을 되돌린 뒤 503 `STORAGE_UNAVAILABLE`로 답한다(그래서 503이면 아무것도 바뀌지 않은 것이다). 조회 기록만 0.5초씩 모아서 쓴다. 서버가 비정상 종료돼 `server.lock`이 남아 있으면 다음 시작 때 모든 로그인 세션을 지운다(로그아웃·비밀번호 변경이 되살아나지 않게). 규모를 키울 때는 `server/db.js`를 `node:sqlite`로 바꾸는 것을 README가 안내한다.
+  - API 목록과 오류 코드는 `SERVER.md`의 'API 요약'에 있다. 오류는 `{ error: { code, message, field } }` 모양이고 `message`는 사용자에게 그대로 보여 주는 한국어다.
+  - 저장은 `data/db.json` 하나다. 바꾸는 요청은 하나의 트랜잭션으로 처리해서 디스크에 기록(fsync)한 뒤에 답하고, 저장이 안 되면 바꾼 내용을 되돌린 뒤 503 `STORAGE_UNAVAILABLE`로 답한다(그래서 503이면 아무것도 바뀌지 않은 것이다). 조회 기록만 0.5초씩 모아서 쓴다. 서버가 비정상 종료돼 `server.lock`이 남아 있으면 다음 시작 때 모든 로그인 세션을 지운다(로그아웃·비밀번호 변경이 되살아나지 않게). 규모를 키울 때는 `server/db.js`를 `node:sqlite`로 바꾸는 것을 SERVER.md가 안내한다.
   - 파일 허용 목록: 루트의 `html css js png svg ico webmanifest txt`(단 `server.js` 제외)와 `logos/`, `assets/`만 보낸다. 새 폴더에 공개 파일을 두면 `server/static.js`에도 추가한다. `server/`·`tests/`·`data/`·`*.md`·docx는 절대 보내지 않는다.
   - CSP: 인라인 `<script>`, `style=""` 속성, `onclick` 같은 인라인 이벤트를 쓰지 않는다. JS에서 `el.style.x = …`는 괜찮다. CDN은 지금 쓰는 파일만 허용한다(qrcode-generator 1.4.4, Font Awesome 7.3.1). CDN 파일을 더하거나 버전을 바꾸면 `server/http.js`의 CSP도 같이 고친다.
   - 같은 함수를 두 번 만들지 않으려고, 서버는 `template_script.js`를 `node:vm`으로 읽어 `cardHeadline`·`cardSummary`·`buildJsonLd`를 그대로 쓴다. 그래서 **`template_script.js`의 맨 바깥에서는 상수·함수 선언만 하고 `document`·`window`를 바로 건드리지 않는다**(테스트가 이를 확인한다).
@@ -143,7 +143,7 @@ This file provides guidance to Codex (claude.ai/code) when working with code in 
 UI 문구와 주석은 한국어로 쓴다. 코드 줄 끝에 그 줄이 하는 일을 설명하는 학습용 주석을 다는 스타일이므로, UI/UX는 토스처럼 흰색 과 #0064FF 이 색 코드를 사용한다
 
 - 시험 데이터와 예시에는 가짜 인물(김하늘, 박바다, 이서준, `@example.com`, `010-0000-0000` 꼴)만 쓴다.
-- 서버 코드도 같은 스타일(한국어 주석, 작은 모듈)이고, 새 API를 만들면 `README.md`의 API 표와 `tests/`의 테스트를 함께 추가한다.
+- 서버 코드도 같은 스타일(한국어 주석, 작은 모듈)이고, 새 API를 만들면 `SERVER.md`의 API 표와 `tests/`의 테스트를 함께 추가한다.
 
 # 웹 접근성 체크리스트
 

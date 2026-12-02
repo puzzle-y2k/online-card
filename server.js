@@ -1,7 +1,7 @@
 // ===== 온라인 명함 서버 =====
 // 실행: node server.js   (Node.js 22 이상. 설치할 패키지는 없다 — Node에 들어 있는 기능만 씀)
 // 켜면 이 폴더의 페이지(index.html 등)와 API(/api/…)를 함께 보내 준다. 끌 때(Ctrl+C)는 데이터를 저장하고 꺼진다.
-// 설정은 환경 변수로 바꾼다: PORT=4000 node server.js  (자세한 내용은 README.md)
+// 설정은 환경 변수로 바꾼다: PORT=4000 node server.js  (자세한 내용은 SERVER.md)
 import http from 'node:http';
 import path from 'node:path';
 import { LIMITS, config } from './server/config.js';

@@ -38,7 +38,7 @@ describe('정적 파일과 공통 규칙', function () {
   test('서버 코드·데이터·문서·숨김 파일과 경로 공격은 모두 404', async function () {
     const blocked = [
       '/server.js', '/SERVER.JS', '/Server.js', '/server.JS', '/server/db.js', '/server/app.js', '/server/', '/data/db.json', '/data/',
-      '/tests/helpers.js', '/CLAUDE.md', '/AGENTS.md', '/README.md', '/package.json', '/.gitignore', '/.DS_Store',
+      '/tests/helpers.js', '/CLAUDE.md', '/AGENTS.md', '/README.md', '/SERVER.md', '/package.json', '/.gitignore', '/.DS_Store',
       '/' + encodeURIComponent('UXUI_3장_제안서_template.docx'), '/logos', '/logos/', '/logos/.hidden.png',
       '/../', '/../server.js', '/logos/../server.js', '/%2e%2e/server.js', '/%2E%2E/server.js', '/.%2e/server.js',
       '/logos/%2e%2e/server.js', '/..%2fserver.js', '/logos%2f..%2fserver.js', '/logos/..%5cserver.js', '/logos\\..\\server.js',
