@@ -5100,8 +5100,7 @@ function boot() {
   API.detect().then(function (mode) {
     document.body.dataset.appMode = mode;                // CSS가 data-mode="local"·"server" 안내를 골라 보여 줌
     if (mode === 'server') return bootServer();
-    bootLocal();
-    return null;
+    return bootLocal();
   }).catch(showBootError);
 }
 
@@ -5111,7 +5110,34 @@ function bootLocal() {
   cards = loadCards();
   if (cards.length > 0) saveCards();                     // 예전 형식으로 저장돼 있었으면 새 형식으로 옮겨 둠
   initCompany(readJson(COMPANY_KEY));
-  finishBoot();
+  return loadDemoCards().then(function () {
+    finishBoot();
+  });
+}
+
+// 데모 사이트에 미리 넣어 둔 명함 (demo/cards.json, '내 데이터 내려받기' 파일과 같은 모양 { cards: [...], company })
+// 명함이 하나도 없는 사람이 처음 들어왔을 때 한 번만 채움(기업 명단도 비어 있으면 함께). 지운 뒤에 다시 채우지 않게 기억함
+// 포트폴리오·사진 파일 내용은 demo/files/<id>에 있고 template_script.js의 loadFile이 찾아 씀
+const DEMO_SEEDED_KEY = 'onlineCardDemoSeeded';
+function loadDemoCards() {
+  if (!/^https?:$/.test(location.protocol) || cards.length > 0 || readJson(DEMO_SEEDED_KEY)) return Promise.resolve();
+  return fetch('demo/cards.json', { cache: 'no-cache' }).then(function (response) {
+    return response.ok ? response.json() : null;
+  }).then(function (data) {
+    const list = data && Array.isArray(data.cards) ? data.cards : [];
+    cards = list.filter(function (card) {
+      return card && typeof card === 'object' && card.name;
+    }).map(normalizeCard);
+    if (cards.length === 0) return;
+    writeJson(DEMO_SEEDED_KEY, true);
+    saveCards();
+    if (data.company && typeof data.company === 'object' && !readJson(COMPANY_KEY)) { // 기업 일괄 등록 예시
+      writeJson(COMPANY_KEY, data.company);
+      initCompany(data.company);
+    }
+  }).catch(function () {
+    // 예시 명함이 없거나 못 받으면 빈 목록으로 시작
+  });
 }
 
 function bootServer() {

@@ -473,6 +473,7 @@ function saveFile(id, blob, name) {
 }
 
 // 파일 꺼내기: 없으면 null (서버 모드: 서버에서 받아 옴, 없거나 못 받으면 null)
+// 데모 모드: 이 브라우저 보관함에 없으면 사이트에 미리 올려 둔 예시 파일(demo/files/<id>)을 찾아봄
 function loadFile(id) {
   if (useServerFiles()) return API.loadFile(id);
   if (memoryFiles.has(id)) return Promise.resolve(memoryFiles.get(id));
@@ -481,6 +482,18 @@ function loadFile(id) {
   }).then(function (blob) {
     return blob || null;
   }, function () {
+    return null;
+  }).then(function (blob) {
+    return blob || loadDemoFile(id);
+  });
+}
+
+// 사이트에 함께 올린 예시 파일 (GitHub Pages 같은 웹 주소로 연 데모에서만. 파일로 연 페이지는 받을 수 없음)
+function loadDemoFile(id) {
+  if (!/^https?:$/.test(location.protocol) || !/^[a-z0-9]{4,40}$/.test(String(id))) return Promise.resolve(null);
+  return fetch('demo/files/' + encodeURIComponent(id)).then(function (response) {
+    return response.ok ? response.blob() : null;
+  }).catch(function () {
     return null;
   });
 }
