@@ -1,0 +1,6 @@
+data/
+node_modules/
+.DS_Store
+
+# 수업 제안서 원본은 공개 저장소·GitHub Pages에 올리지 않음
+*.docx

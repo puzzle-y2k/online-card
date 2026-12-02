@@ -1,0 +1,283 @@
+/* ===== 색상 변수: card_style.css와 같은 값 (페이지끼리 CSS를 같이 쓰지 않아서 따로 적음) ===== */
+:root {
+  --blue: #0064FF;        /* 주 색상 (버튼, 포커스 테두리) */
+  --blue-dark: #0050CC;   /* 버튼에 마우스를 올렸을 때 */
+  --text: #191F28;        /* 제목 글자 */
+  --text-sub: #4E5968;    /* 본문 글자 (회색 바탕에서도 4.5:1 이상) */
+  --text-weak: #6B7684;   /* 흐린 글자: 흰 배경에서만 (4.62:1) */
+  --line: #E5E8EB;        /* 구분선 */
+  --line-strong: #8B95A1; /* 바닥글 링크 사이 점 */
+  --hover: #F2F4F6;       /* 보조 버튼 배경 */
+  --bg: #F4F6F9;          /* 안내 상자 배경 */
+}
+
+* {
+  box-sizing: border-box; /* width 안에 padding과 border까지 포함해서 계산 */
+}
+
+body {
+  display: flex;               /* 머리글 · 본문 · 바닥글을 세로로 쌓고 */
+  flex-direction: column;
+  min-height: 100vh;           /* 바닥글이 화면 맨 아래에 오도록 최소 화면 높이만큼 */
+  margin: 0;                   /* 브라우저 기본 여백(8px) 제거 */
+  background-color: white;
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; /* 맥·윈도우 기본 고딕체 */
+  font-size: 16px;
+  line-height: 1.7;            /* 줄 간격을 넉넉하게 */
+  word-break: keep-all;        /* 한글은 낱말 중간에서 줄을 바꾸지 않음 */
+  overflow-wrap: break-word;   /* 그래도 넘치는 긴 글자는 줄을 바꿈 */
+}
+
+/* 키보드(Tab)로 이동했을 때 지금 위치가 보이도록 파란 테두리 표시 */
+a:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+
+/* 본문 바로가기로 포커스를 받은 제목: 키보드로 왔을 때만 테두리 */
+h1:focus {
+  outline: none;
+}
+
+h1:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 4px;
+  border-radius: 6px;
+}
+
+/* ===== 본문 바로가기: 평소엔 숨어 있다가 Tab으로 포커스를 받으면 왼쪽 위에 나타남 ===== */
+.skip-link {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  z-index: 100;
+  padding: 12px 20px;
+  border-radius: 12px;
+  background-color: var(--blue);
+  color: white;                /* 파란 바탕 흰 글자 (4.92:1) */
+  font-weight: 700;
+  text-decoration: none;
+  transform: translateY(-200%); /* 평소엔 화면 위로 밀어 둠 */
+}
+
+.skip-link:focus {
+  transform: none;             /* 포커스를 받으면 제자리로 */
+}
+
+/* ===== 머리글 ===== */
+.site-header {
+  display: flex;
+  align-items: center;
+  min-height: 64px;
+  padding: 0 max(32px, calc((100% - 1056px) / 2)); /* 넓은 화면에서는 policy.html 머리글처럼 1056px 폭 안에 로고를 맞춤 */
+  border-bottom: 1px solid var(--line);
+}
+
+.logo {
+  display: inline-flex;        /* 아이콘과 글자를 가로로 */
+  align-items: center;
+  gap: 8px;
+  color: var(--text);
+  font-size: 19px;
+  font-weight: 800;
+  text-decoration: none;
+}
+
+.logo img {
+  display: block;
+}
+
+/* ===== 본문: 가운데 정렬 안내 ===== */
+.nf {
+  flex: 1;                     /* 남는 높이를 차지해 바닥글을 아래로 밀어냄 */
+  display: flex;
+  flex-direction: column;
+  align-items: center;         /* 가로 가운데 */
+  width: 100%;
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 64px 20px 72px;
+  text-align: center;
+}
+
+.nf-art {
+  display: block;
+  width: 200px;
+  height: auto;                /* 비율 유지 */
+  margin-bottom: 24px;
+}
+
+.nf-code {                     /* 제목 위 작은 글자 */
+  margin: 0 0 8px;
+  color: var(--blue);          /* 흰 바탕 4.92:1 */
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.nf h1 {
+  margin: 0;
+  font-size: 32px;             /* 크고 굵은 제목 */
+  font-weight: 800;
+  line-height: 1.35;
+  letter-spacing: -0.5px;
+}
+
+.nf-desc {
+  margin: 12px 0 0;
+  color: var(--text-sub);
+  font-size: 17px;
+  text-wrap: balance;          /* 두 줄이 되면 줄 길이를 비슷하게 맞춤 (끝에 한 낱말만 남지 않게) */
+}
+
+.nf-box {                      /* 원인 안내 상자 */
+  width: 100%;
+  margin-top: 32px;
+  padding: 20px 24px;
+  border-radius: 16px;
+  background-color: var(--bg);
+  text-align: left;            /* 목록은 왼쪽 정렬이 읽기 편함 */
+}
+
+.nf-box h2 {
+  margin: 0 0 8px;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.nf-box ul {
+  margin: 0;
+  padding-left: 1.2em;
+  color: var(--text-sub);      /* 회색 바탕 위 6.6:1 */
+  font-size: 15px;
+}
+
+.nf-box li + li {
+  margin-top: 4px;
+}
+
+.nf-actions {                  /* 버튼 두 개 */
+  display: flex;
+  flex-wrap: wrap;             /* 좁으면 아래로 */
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  margin-top: 32px;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 160px;
+  padding: 14px 24px;          /* 누르기 쉬운 크기 */
+  border-radius: 12px;
+  background-color: var(--blue); /* 파란 버튼 (흰 글자 4.92:1) */
+  color: white;
+  font-size: 16px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.btn:hover {
+  background-color: var(--blue-dark); /* 마우스를 올리면 조금 진하게 */
+}
+
+.btn-ghost {                   /* 보조 버튼 */
+  background-color: var(--hover);
+  color: var(--text-sub);      /* 연회색 바탕 6.45:1 */
+}
+
+.btn-ghost:hover {
+  background-color: var(--line);
+}
+
+/* ===== 바닥글 ===== */
+/* 로그인 화면(login_style.css)의 바닥글과 같은 모양: 가운데 정렬, 링크 사이 작은 점, 개인정보 처리방침은 굵게 */
+.site-footer {
+  padding: 20px 20px 32px;
+  border-top: 1px solid var(--line);
+  color: var(--text-weak);     /* 흰 배경 4.62:1 */
+  font-size: 13px;
+  text-align: center;
+}
+
+.footer-links {
+  display: flex;
+  flex-wrap: wrap;             /* 좁으면 다음 줄로 */
+  justify-content: center;
+  align-items: center;
+  margin: 0 0 4px;
+  padding: 0;
+  list-style: none;            /* 목록 점 없앰 */
+}
+
+.footer-links li {
+  display: flex;
+  align-items: center;
+}
+
+.footer-links li + li::before { /* 링크 사이 작은 점 (글자가 아니라 화면 낭독기가 읽지 않음) */
+  content: "";
+  width: 3px;
+  height: 3px;
+  margin: 0 8px;
+  border-radius: 50%;
+  background-color: var(--line-strong);
+}
+
+.footer-links a {
+  display: inline-block;
+  padding: 6px 2px;            /* 누르는 범위 24px 이상 */
+  color: var(--text-sub);      /* 흰 배경 7.11:1 */
+  text-decoration: none;
+}
+
+.footer-links a[href$="#privacy"] {
+  color: var(--text);          /* 개인정보 처리방침은 더 진하고 굵게 (흔한 국내 서비스 관례, 다른 페이지와 같게) */
+  font-weight: 700;
+}
+
+.footer-links a:hover {
+  color: var(--text);
+  text-decoration: underline;
+}
+
+.copyright {
+  margin: 0;
+}
+
+/* ===== 휴대폰 ===== */
+@media (max-width: 600px) {
+  .site-header {
+    padding: 0 20px;
+  }
+
+  .nf {
+    padding: 40px 20px 56px;
+  }
+
+  .nf-art {
+    width: 160px;
+  }
+
+  .nf h1 {
+    font-size: 26px;
+  }
+
+  .nf-desc {
+    font-size: 16px;
+  }
+
+  .nf-actions .btn {
+    flex: 1 1 100%;            /* 버튼을 한 줄씩 꽉 차게 */
+  }
+}
+
+/* 움직임 줄이기를 켠 사용자에게는 애니메이션 없이 */
+@media (prefers-reduced-motion: no-preference) {
+  .btn,
+  .site-footer a {
+    transition: background-color 0.15s, color 0.15s;
+  }
+}

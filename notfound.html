@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!-- 없는 주소마다 이 페이지가 나오므로 검색 결과에 올리지 않음 -->
+    <meta name="robots" content="noindex">
+    <title>페이지를 찾을 수 없어요 - 온라인 명함</title>
+    <!-- 서버가 /foo/bar 같은 아무 주소에서나 이 파일을 보내므로, 상대 주소 대신 맨 앞이 /인 절대 주소를 쓴다 -->
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+    <link rel="manifest" href="/assets/site.webmanifest">
+    <meta name="theme-color" content="#FFFFFF">
+    <link rel="stylesheet" href="/notfound_style.css">
+</head>
+<body>
+    <!-- 키보드 사용자가 머리글을 건너뛰고 바로 안내 제목으로 가는 링크 -->
+    <a class="skip-link" href="#notFoundTitle">본문 바로가기</a>
+
+    <header class="site-header">
+        <a class="logo" href="/index.html"><img src="/assets/favicon.svg" alt="" width="28" height="28"> 온라인 명함</a>
+    </header>
+
+    <main class="nf">
+        <!-- 그림: 물음표가 붙은 빈 명함 (장식이라 화면 낭독기는 건너뜀) -->
+        <svg class="nf-art" viewBox="0 0 200 160" width="200" height="160" aria-hidden="true" focusable="false">
+            <circle cx="100" cy="80" r="76" fill="#F0F6FF"/>
+            <rect x="34" y="44" width="122" height="78" rx="14" fill="#FFFFFF" stroke="#E5E8EB" stroke-width="2"/>
+            <circle cx="66" cy="76" r="14" fill="#E5E8EB"/>
+            <rect x="90" y="66" width="48" height="8" rx="4" fill="#E5E8EB"/>
+            <rect x="90" y="82" width="34" height="8" rx="4" fill="#E5E8EB"/>
+            <rect x="52" y="102" width="86" height="6" rx="3" fill="#F2F4F6"/>
+            <circle cx="154" cy="46" r="22" fill="#0064FF"/>
+            <path d="M147.5 41.5a6.5 6.5 0 1 1 9.2 5.9c-1.7.8-2.7 2.2-2.7 4.1v1" fill="none" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round"/>
+            <circle cx="154" cy="58.5" r="2.6" fill="#FFFFFF"/>
+        </svg>
+
+        <p class="nf-code">404 오류</p>
+        <h1 id="notFoundTitle" tabindex="-1">페이지를 찾을 수 없어요</h1>
+        <p class="nf-desc">주소가 잘못됐거나, 페이지가 옮겨졌거나 지워졌을 수 있어요.</p>
+
+        <div class="nf-box">
+            <h2>이런 경우일 수 있어요</h2>
+            <ul>
+                <li>주소를 직접 입력했다면 글자가 틀리지 않았는지 확인해 주세요.</li>
+                <li>메신저에서 받은 링크라면 주소 끝부분까지 모두 복사됐는지 확인해 주세요.</li>
+                <li>명함 링크라면 보낸 사람에게 새 주소를 물어봐 주세요.</li>
+            </ul>
+        </div>
+
+        <div class="nf-actions">
+            <a class="btn" href="/index.html">홈으로 가기</a>
+            <a class="btn btn-ghost" href="/index.html#signup">명함 만들기</a>
+        </div>
+    </main>
+
+    <!-- 바닥글: 로그인 화면과 같은 모양 (개인정보 처리방침은 굵게 강조) -->
+    <footer class="site-footer">
+        <ul class="footer-links">
+            <li><a href="/policy.html#terms">이용약관</a></li>
+            <li><a href="/policy.html#privacy"><strong>개인정보 처리방침</strong></a></li>
+        </ul>
+        <p class="copyright">© 온라인 명함</p>
+    </footer>
+</body>
+</html>

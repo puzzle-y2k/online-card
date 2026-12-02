@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>로그인 - 온라인 명함</title>
+    <meta name="description" content="QR 한 번으로 열리고 검색·AI가 다시 찾아 주는 온라인 명함이에요. 가입하면 바로 첫 명함을 만들 수 있어요.">
+    <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+    <link rel="manifest" href="assets/site.webmanifest">
+    <meta name="theme-color" content="#FFFFFF">
+    <!-- 왼쪽 소개 칸의 명함 예시는 대시보드와 같은 명함 그리기 코드(template_*)와 아이콘(Font Awesome)으로 그린다 -->
+    <link rel="stylesheet" href="template_style.css">
+    <link rel="stylesheet" href="login_style.css">
+    <!-- 아이콘은 명함 예시에만 쓰므로 media="print"로 받아서 CDN이 느려도 화면 그리기·스크립트를 막지 않게 하고,
+         다 받으면 login_script.js가 media="all"로 바꿔 화면에 적용한다 (인라인 onload는 보안 설정(CSP)이 막아서 스크립트에서 함) -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.3.1/css/all.min.css" integrity="sha512-QeR2VH+lsBE5LSAe1Q5EnTBbe7XTBubt8dG93Y7gidSgdMCr8nVqKcfKAMyN96SV8KDbZVTDXChatu5G2KQGzg==" crossorigin="anonymous" referrerpolicy="no-referrer" media="print">
+</head>
+<body>
+    <noscript>
+        <p class="noscript">이 페이지는 JavaScript가 켜져 있어야 로그인할 수 있어요. 브라우저 설정에서 JavaScript를 켜 주세요.</p>
+    </noscript>
+
+    <!-- 넓은 화면: 왼쪽 소개(aside) + 오른쪽 로그인·회원가입(main), 휴대폰: 위에서 아래로 한 줄 -->
+    <div class="layout">
+        <!-- 좁은 화면(휴대폰)에서만 보이는 맨 위 로고 (넓은 화면에서는 왼쪽 소개 칸에 로고가 있음) -->
+        <header class="top-bar">
+            <p class="brand"><img src="assets/favicon.svg" alt="" width="28" height="28"> 온라인 명함</p>
+        </header>
+
+        <main class="auth">
+            <div class="auth-inner">
+                <!-- 화면 바꾸기: 링크의 #값과 data-page가 같은 section이 보인다 (login_script.js).
+                     section에는 #값과 같은 id를 달지 않는다 (브라우저가 그 위치로 자동 스크롤해서 제목이 가려질 수 있음) -->
+                <nav class="view-switch" aria-label="로그인·회원가입">
+                    <ul>
+                        <li><a href="#login" aria-current="page">로그인</a></li>
+                        <li><a href="#signup">회원가입</a></li>
+                    </ul>
+                </nav>
+
+                <!-- ===== 로그인 ===== -->
+                <section data-page="login" aria-labelledby="loginTitle">
+                    <h1 id="loginTitle" tabindex="-1">로그인</h1>
+                    <p class="lead">명함을 만들고 관리하려면 로그인해 주세요.</p>
+
+                    <!-- 다른 화면이 보내 준 안내 (?reason=expired · deleted · logout) -->
+                    <div class="notice" id="reasonNotice" role="status" hidden>
+                        <svg class="icon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9.25" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 11v5.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="7.6" r="1.25" fill="currentColor"/></svg>
+                        <p class="notice-text"></p>
+                    </div>
+
+                    <!-- 데모 모드 안내: 서버(node server.js) 없이 열었을 때만 보임 (파일을 바로 열었거나 단순 파일 서버) -->
+                    <div class="notice" data-local-only hidden>
+                        <svg class="icon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9.25" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 11v5.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="7.6" r="1.25" fill="currentColor"/></svg>
+                        <div class="notice-text">
+                            <p><strong>데모 모드예요</strong></p>
+                            <p>서버에 연결되지 않아서, 만든 명함은 이 브라우저에만 저장돼요. 아이디 test, 비밀번호 test로 들어가 보세요.</p>
+                            <button type="button" class="text-btn" id="demoFill">데모 계정 넣기</button>
+                        </div>
+                    </div>
+
+                    <!-- method="post": 스크립트가 어떤 이유로 폼을 맡지 못해도 비밀번호가 주소(?password=…)에 붙어 기록에 남지 않게 -->
+                    <form class="form" id="loginForm" method="post" novalidate>
+                        <!-- 서버가 알려 준 오류 (비밀번호 틀림, 횟수 제한, 인터넷 끊김 …): 비어 있으면 자리를 차지하지 않음 -->
+                        <div class="form-error" id="loginError" role="alert"></div>
+
+                        <div class="field">
+                            <label class="field-label" for="loginEmail"><span id="loginEmailLabel">이메일</span> <span class="req" aria-hidden="true">*</span></label>
+                            <input class="input" type="email" id="loginEmail" name="email" autocomplete="username" required maxlength="100" autocapitalize="none" spellcheck="false" placeholder="예: name@example.com" aria-describedby="loginEmailError">
+                            <p class="field-error" id="loginEmailError"></p>
+                        </div>
+
+                        <div class="field">
+                            <label class="field-label" for="loginPassword">비밀번호 <span class="req" aria-hidden="true">*</span></label>
+                            <div class="pw-box">
+                                <input class="input" type="password" id="loginPassword" name="password" autocomplete="current-password" required maxlength="64" aria-describedby="loginPasswordError">
+                                <button type="button" class="pw-toggle" aria-label="비밀번호 보기" aria-pressed="false" aria-controls="loginPassword">
+                                    <svg class="icon icon-eye" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
+                                    <svg class="icon icon-eye-off" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M4 4l16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+                                </button>
+                            </div>
+                            <p class="caps-hint" id="loginCaps" role="status"></p>
+                            <p class="field-error" id="loginPasswordError"></p>
+                        </div>
+
+                        <!-- 로그인 상태 유지: 켜면 30일, 끄면 브라우저를 닫을 때 로그아웃 (서버 모드에서만) -->
+                        <div class="remember" data-server-only>
+                            <label class="check">
+                                <input type="checkbox" id="loginRemember" name="remember" checked aria-describedby="loginRememberHelp">
+                                <span>로그인 상태 유지</span>
+                            </label>
+                            <p class="field-help" id="loginRememberHelp">공용 컴퓨터에서는 체크를 해제해 주세요.</p>
+                        </div>
+
+                        <button type="submit" class="btn-primary" id="loginSubmit">
+                            <span class="spinner" aria-hidden="true"></span>
+                            <span class="btn-label">로그인</span>
+                        </button>
+                    </form>
+
+                    <!-- 로그인이 만료돼서 저장하지 못한 변경이 이 탭에 임시로 남아 있을 때만 보임 (?reason=expired + 대시보드가 이 탭의
+                         sessionStorage에 둔 onlineCardDraft·onlineCardPending). 내용은 읽지도 보여 주지도 않고, 있다는 것만 알리고 지울 수 있게 함
+                         (다른 사람과 같이 쓰는 컴퓨터에서 남기지 않도록). 지운 결과는 role="status"로 화면 낭독기에 알려 줌 -->
+                    <div class="stash-note" id="stashNote" hidden>
+                        <p class="stash-text" id="stashText" role="status">저장하지 못한 변경이 이 탭에 임시로 남아 있어요. 다시 로그인하면 이어서 저장돼요.</p>
+                        <button type="button" class="text-btn" id="stashClear" aria-label="임시로 남은 변경 지우기">지우기</button>
+                    </div>
+
+                    <!-- 비밀번호 찾기: 메일 보내는 기능이 없어서 운영자가 본인 확인 후 임시 비밀번호를 만들어 준다.
+                         site_config.js에 문의 이메일(SITE.contactEmail)이 있으면 login_script.js가 그 주소로 메일을 쓰는 링크로 바꾸고,
+                         없으면 이대로 정책 페이지의 '비밀번호를 잊었을 때' 안내로 간다 -->
+                    <p class="sub-help" id="forgotHelp" data-server-only>비밀번호를 잊으셨나요? <a href="policy.html#privacy-password">운영자에게 문의해 주세요</a>.</p>
+                </section>
+
+                <!-- ===== 회원가입 ===== -->
+                <section data-page="signup" aria-labelledby="signupTitle" hidden>
+                    <h1 id="signupTitle" tabindex="-1">회원가입</h1>
+                    <p class="lead">가입하면 바로 첫 명함을 만들 수 있어요.</p>
+
+                    <!-- 데모 모드: 가입할 서버가 없으니 가입 칸 대신 데모 계정으로 바로 들어가는 버튼만 보여 줌 (login_script.js) -->
+                    <div data-local-only hidden>
+                        <button type="button" class="btn-primary" id="signupDemo">데모로 로그인하기</button>
+                    </div>
+
+                    <form class="form" id="signupForm" method="post" novalidate data-server-only>
+                        <p class="form-note"><span class="req" aria-hidden="true">*</span> 표시는 꼭 입력해야 하는 칸이에요.</p>
+                        <div class="form-error" id="signupError" role="alert"></div>
+
+                        <div class="field">
+                            <label class="field-label" for="signupName">이름 <span class="req" aria-hidden="true">*</span></label>
+                            <input class="input" type="text" id="signupName" name="name" autocomplete="name" required maxlength="20" placeholder="예: 김하늘" aria-describedby="signupNameError">
+                            <p class="field-error" id="signupNameError"></p>
+                        </div>
+
+                        <div class="field">
+                            <label class="field-label" for="signupEmail">이메일 <span class="req" aria-hidden="true">*</span></label>
+                            <input class="input" type="email" id="signupEmail" name="email" autocomplete="email" required maxlength="100" autocapitalize="none" spellcheck="false" placeholder="예: name@example.com" aria-describedby="signupEmailError signupEmailHelp">
+                            <p class="field-error" id="signupEmailError"></p>
+                            <p class="field-help" id="signupEmailHelp">로그인할 때 이 이메일을 써요.</p>
+                        </div>
+
+                        <div class="field">
+                            <label class="field-label" for="signupPassword">비밀번호 <span class="req" aria-hidden="true">*</span></label>
+                            <div class="pw-box">
+                                <input class="input" type="password" id="signupPassword" name="password" autocomplete="new-password" required maxlength="64" aria-describedby="signupPasswordError signupRules">
+                                <button type="button" class="pw-toggle" aria-label="비밀번호 보기" aria-pressed="false" aria-controls="signupPassword">
+                                    <svg class="icon icon-eye" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
+                                    <svg class="icon icon-eye-off" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M4 4l16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+                                </button>
+                            </div>
+                            <p class="caps-hint" id="signupCaps" role="status"></p>
+                            <p class="field-error" id="signupPasswordError"></p>
+                            <!-- 비밀번호 규칙: 칠 때마다 맞춘 규칙에 체크 표시 (모양도 바뀌어서 색만으로 알려 주지 않음) -->
+                            <ul class="pw-rules" id="signupRules">
+                                <li class="pw-rule" data-rule="length"><svg class="icon" viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25"/><path d="M6.4 10.3l2.4 2.4 4.8-4.9"/></svg>8자 이상<span class="sr-only rule-state">, 미충족</span></li>
+                                <li class="pw-rule" data-rule="letter"><svg class="icon" viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25"/><path d="M6.4 10.3l2.4 2.4 4.8-4.9"/></svg>영문<span class="sr-only rule-state">, 미충족</span></li>
+                                <li class="pw-rule" data-rule="digit"><svg class="icon" viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25"/><path d="M6.4 10.3l2.4 2.4 4.8-4.9"/></svg>숫자<span class="sr-only rule-state">, 미충족</span></li>
+                            </ul>
+                        </div>
+
+                        <div class="field">
+                            <label class="field-label" for="signupConfirm">비밀번호 확인 <span class="req" aria-hidden="true">*</span></label>
+                            <div class="pw-box">
+                                <input class="input" type="password" id="signupConfirm" name="confirm" autocomplete="new-password" required maxlength="64" aria-describedby="signupConfirmError signupConfirmOk">
+                                <button type="button" class="pw-toggle" aria-label="비밀번호 확인 보기" aria-pressed="false" aria-controls="signupConfirm">
+                                    <svg class="icon icon-eye" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
+                                    <svg class="icon icon-eye-off" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M4 4l16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+                                </button>
+                            </div>
+                            <p class="caps-hint" id="signupConfirmCaps" role="status"></p>
+                            <p class="field-error" id="signupConfirmError"></p>
+                            <p class="field-ok" id="signupConfirmOk"></p>
+                        </div>
+
+                        <!-- 약관 동의: 필수 2개 + 선택 1개. 약관 전문은 새 창으로 열어서 쓰던 내용이 사라지지 않게 함
+                             (화면에는 "보기"와 새 창 아이콘, 화면 낭독기는 "이용약관 보기 (새 창)"처럼 읽음) -->
+                        <fieldset class="agree">
+                            <legend class="field-label">약관 동의 <span class="req" aria-hidden="true">*</span></legend>
+
+                            <label class="check check-all">
+                                <input type="checkbox" id="agreeAll">
+                                <span><strong>전체 동의</strong><span class="check-sub">선택 항목인 소식 받기까지 모두 동의해요.</span></span>
+                            </label>
+
+                            <ul class="agree-list">
+                                <li class="agree-item">
+                                    <div class="agree-row">
+                                        <label class="check">
+                                            <input type="checkbox" id="agreeTerms" name="agreeTerms" required aria-describedby="agreeError">
+                                            <span><span class="tag tag-req">[필수]</span> 만 14세 이상이며 이용약관에 동의해요</span>
+                                        </label>
+                                        <a class="agree-link" href="policy.html#terms" target="_blank" rel="noopener"><span class="sr-only">이용약관 </span>보기<span class="sr-only"> (새 창)</span><svg class="icon" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" focusable="false"><path d="M14 4h6v6M20 4l-8.5 8.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M18 14v4.5A1.5 1.5 0 0 1 16.5 20h-11A1.5 1.5 0 0 1 4 18.5v-11A1.5 1.5 0 0 1 5.5 6H10" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+                                    </div>
+                                </li>
+                                <li class="agree-item">
+                                    <div class="agree-row">
+                                        <label class="check">
+                                            <input type="checkbox" id="agreePrivacy" name="agreePrivacy" required aria-describedby="agreeError">
+                                            <span><span class="tag tag-req">[필수]</span> 개인정보 수집·이용에 동의해요</span>
+                                        </label>
+                                        <a class="agree-link" href="policy.html#privacy" target="_blank" rel="noopener"><span class="sr-only">개인정보 처리방침 </span>보기<span class="sr-only"> (새 창)</span><svg class="icon" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" focusable="false"><path d="M14 4h6v6M20 4l-8.5 8.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M18 14v4.5A1.5 1.5 0 0 1 16.5 20h-11A1.5 1.5 0 0 1 4 18.5v-11A1.5 1.5 0 0 1 5.5 6H10" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+                                    </div>
+                                    <div class="agree-detail">
+                                        <table class="agree-table">
+                                            <caption class="sr-only">필수 개인정보 수집·이용 내용</caption>
+                                            <thead>
+                                                <tr>
+                                                    <th scope="col">항목</th>
+                                                    <th scope="col">목적</th>
+                                                    <th scope="col">보유 기간</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                <tr>
+                                                    <td>이름, 이메일, 비밀번호</td>
+                                                    <td>회원 식별·로그인, 명함 서비스 제공, 문의 응대</td>
+                                                    <td><strong>회원 탈퇴 시까지</strong></td>
+                                                </tr>
+                                            </tbody>
+                                        </table>
+                                        <p class="agree-note">동의하지 않을 수 있지만, 동의하지 않으면 가입할 수 없어요.</p>
+                                    </div>
+                                </li>
+                                <li class="agree-item">
+                                    <div class="agree-row">
+                                        <label class="check">
+                                            <input type="checkbox" id="agreeMarketing" name="agreeMarketing">
+                                            <span><span class="tag tag-opt">[선택]</span> 새 기능·이벤트 소식 받기</span>
+                                        </label>
+                                    </div>
+                                    <div class="agree-detail">
+                                        <table class="agree-table">
+                                            <caption class="sr-only">선택 개인정보 수집·이용 내용</caption>
+                                            <thead>
+                                                <tr>
+                                                    <th scope="col">항목</th>
+                                                    <th scope="col">목적</th>
+                                                    <th scope="col">보유 기간</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                <tr>
+                                                    <td>이메일</td>
+                                                    <td>새 기능·이벤트 소식 안내</td>
+                                                    <td><strong>동의 철회 또는 탈퇴 시까지</strong></td>
+                                                </tr>
+                                            </tbody>
+                                        </table>
+                                        <p class="agree-note">동의하지 않아도 가입할 수 있어요.</p>
+                                    </div>
+                                </li>
+                            </ul>
+                            <p class="field-error" id="agreeError"></p>
+                        </fieldset>
+
+                        <button type="submit" class="btn-primary" id="signupSubmit">
+                            <span class="spinner" aria-hidden="true"></span>
+                            <span class="btn-label">동의하고 가입하기</span>
+                        </button>
+                    </form>
+                </section>
+            </div>
+        </main>
+
+        <!-- 서비스 소개: 넓은 화면에서는 왼쪽 칸, 휴대폰에서는 가입·로그인 아래 -->
+        <aside class="intro" aria-labelledby="introTitle">
+            <div class="intro-inner">
+                <p class="brand intro-brand"><img src="assets/favicon.svg" alt="" width="32" height="32"> 온라인 명함</p>
+                <h2 class="intro-title" id="introTitle">QR 한 번으로 열리고<br> 검색·AI가 다시 찾아 주는 명함</h2>
+                <ul class="intro-points">
+                    <li>
+                        <span class="point-icon"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><rect x="3.5" y="3.5" width="6.5" height="6.5" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="14" y="3.5" width="6.5" height="6.5" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="3.5" y="14" width="6.5" height="6.5" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M14 14h2.6v2.6H14zM17.9 17.9h2.6v2.6h-2.6zM14 19.2h1.8M19.2 14h1.3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span>
+                        <span><strong>QR·주소 하나로 전해요</strong>연락처, SNS, 포트폴리오를 한 장에 담아요.</span>
+                    </li>
+                    <li>
+                        <span class="point-icon"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><circle cx="10.5" cy="10.5" r="6.25" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M15.3 15.3l5.2 5.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M10.5 7.2l.9 2.4 2.4.9-2.4.9-.9 2.4-.9-2.4-2.4-.9 2.4-.9z" fill="currentColor"/></svg></span>
+                        <span><strong>검색·AI가 다시 찾아 줘요</strong>노출을 켜 두면 이름으로 찾을 수 있어요.</span>
+                    </li>
+                    <li>
+                        <span class="point-icon"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d="M12 3.2l7.3 2.9v5.3c0 4.5-3.1 8.2-7.3 9.4-4.2-1.2-7.3-4.9-7.3-9.4V6.1z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M8.8 12.1l2.2 2.2 4.2-4.3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                        <span><strong>공개할 정보는 내가 골라요</strong>휴대폰 번호·이메일을 항목마다 정해요.</span>
+                    </li>
+                </ul>
+                <!-- 명함 예시 (꾸밈용이라 화면 낭독기는 건너뜀): login_script.js가 renderCard로 그린다 -->
+                <div class="intro-sample" aria-hidden="true" hidden>
+                    <div class="mcard" id="sampleCard"></div>
+                </div>
+            </div>
+        </aside>
+
+        <footer class="site-footer">
+            <ul class="footer-links">
+                <li><a href="policy.html#terms">이용약관</a></li>
+                <li><a href="policy.html#privacy"><strong>개인정보 처리방침</strong></a></li>
+            </ul>
+            <p class="copyright">© 온라인 명함</p>
+        </footer>
+    </div>
+
+    <!-- 서버 연결 도우미 → 명함 그리기 공용 코드 → 운영자 정보(문의 이메일 등) → 이 페이지 코드 순서로 불러옴 -->
+    <script src="api_script.js"></script>
+    <script src="template_script.js"></script>
+    <script src="site_config.js"></script>
+    <script src="login_script.js"></script>
+</body>
+</html>

@@ -1,0 +1,17 @@
+{
+  "name": "online-business-card",
+  "version": "1.0.0",
+  "private": true,
+  "description": "온라인 명함 서비스 (웹 기말 프로젝트): 순수 HTML/CSS/JS 화면 + Node.js 내장 기능만 쓰는 서버",
+  "type": "module",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test tests/",
+    "admin": "node server/admin.js"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "license": "UNLICENSED"
+}
