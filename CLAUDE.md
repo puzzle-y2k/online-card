@@ -65,6 +65,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
     - 저장 상태는 아래 상태 막대(14장)에 보이고, 화면 안 문구는 `statusAfterSave`로 서버가 확인한 뒤에야 '바꿨어요'라고 쓴다.
   - 명함은 계정당 20장까지다(`maxCards()`, 한도에서 `[data-new-card]` 버튼이 꺼짐).
   - sessionStorage: `onlineCardDraft`(만들던 명함 자동 저장, 사용자 id별, 시작할 때의 사본 `base` 포함)와 `onlineCardPending`(로그인 만료 때 못 보낸 변경 `{userId, at, cards, removed}`). 2시간 안에 다시 로그인하면 되살린다(`STASH_MAX_AGE`). 그보다 오래됐거나 다른 사용자의 것은 열 때 `dropStaleStash`가 지운다. 로그아웃·회원 탈퇴·모든 데이터 지우기 때는 `clearStash()`로 지우고, 로그인 만료 창과 로그인 화면(`?reason=expired`)에서 남은 임시 저장을 '지우기'로 지울 수 있게 한다. 저장 안 된 변경·만들던 명함이 있으면 `beforeunload`와 로그아웃이 먼저 묻는다(`editorDirty()`, `leaveDraftThen`).
+  - 데모 사이트 예시 데이터: 웹 주소(http·https)로 연 데모 모드에서 명함이 하나도 없으면 `loadDemoCards`가 `demo/cards.json`(내 데이터 내려받기 파일과 같은 모양 `{ cards, company }`)으로 한 번만 채운다(`onlineCardDemoSeeded`). 파일 내용은 `demo/files/<파일 id>`에 두고, `loadFile`이 브라우저 보관함에 없으면 `loadDemoFile`로 받아 온다. 서버 모드는 `demo/`를 쓰지 않는다(정적 허용 목록에도 없음).
 - 명함 제작 화면은 `draft`(복사본)를 고치다가 발행할 때 `EDITABLE_KEYS` 항목만 목록의 명함에 덮어쓴다. 그래서 개인정보 화면에서만 바꾸는 `showEmail`·`showSns`·`showPortfolio`와 포트폴리오는 다시 발행해도 그대로다. 페이지를 열면 제작 화면은 새 명함부터 시작한다(만들던 초안이 있으면 되살리고 알려 줌). 서버 모드의 발행은 그 명함이 저장될 때까지 기다렸다가 완료 화면을 보여 주고, 실패하면 3단계에 남는다(고치는 중에는 '발행' 대신 '반영'이라고 쓴다).
   - 다른 기기와 겹치지 않게 `applyDraft`는 `draftBase`(고치기 시작할 때의 사본)와 달라진 칸만 명함에 덮어쓴다. 더 새로운 서버 명함이 오면(발행 중 충돌, 창에 돌아와 목록을 새로 받음, 새로고침 뒤 초안 복원) `rebaseDraft(latest)`가 사용자가 고친 칸만 남기고 나머지는 서버 값으로 바꾼 뒤, 바뀐 항목 이름을 알려 준다.
   - 휴대폰(≤768px)에서는 1~3단계 아래에 '이전 / 다음·발행하기' 막대가 붙어 있고, ≤1100px에서는 3단계 미리보기를 `placePreview()`가 발행 버튼 위로 옮긴다.
