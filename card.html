@@ -1,0 +1,1493 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>온라인 명함 - 대시보드</title>
+    <!-- 로그인한 사람만 쓰는 화면이라 검색 결과에 올리지 않음 -->
+    <meta name="robots" content="noindex">
+    <!-- 브라우저 탭 아이콘, 휴대폰 홈 화면 아이콘, 앱처럼 설치할 때 쓰는 정보 -->
+    <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+    <link rel="manifest" href="assets/site.webmanifest">
+    <meta name="theme-color" content="#FFFFFF">
+    <link rel="stylesheet" href="card_style.css">
+    <link rel="stylesheet" href="template_style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.3.1/css/all.min.css" integrity="sha512-QeR2VH+lsBE5LSAe1Q5EnTBbe7XTBubt8dG93Y7gidSgdMCr8nVqKcfKAMyN96SV8KDbZVTDXChatu5G2KQGzg==" crossorigin="anonymous" referrerpolicy="no-referrer">
+</head>
+<!-- is-booting: 명함을 다 불러올 때까지 메뉴와 본문을 숨김 (card_script.js가 다 불러오면 뗌)
+     data-app-mode: 'local'(데모 모드) 또는 'server'(서버 모드). card_script.js가 붙이고, CSS가 data-mode 안내를 골라 보여 준다 -->
+<body class="is-booting">
+    <!-- 처음 열 때: 서버인지 알아보고 명함을 불러오는 동안 보이는 화면 -->
+    <div class="boot" id="boot">
+        <div class="boot-box boot-loading" id="bootLoading" role="status">
+            <span class="spinner spinner-lg" aria-hidden="true"></span>
+            <p>불러오는 중…</p>
+        </div>
+        <!-- 불러오지 못했을 때 (인터넷이 끊김, 서버 문제). 본문(main)이 숨겨진 동안이라 따로 영역(region)으로 둠 -->
+        <div class="boot-box" id="bootError" role="region" aria-labelledby="bootErrorTitle" hidden>
+            <i class="fa-solid fa-plug-circle-exclamation boot-icon" aria-hidden="true"></i>
+            <h1 id="bootErrorTitle" tabindex="-1">명함을 불러오지 못했어요</h1>
+            <p id="bootErrorText">인터넷 연결을 확인한 뒤 다시 시도해 주세요.</p>
+            <button type="button" class="btn" id="bootRetry"><i class="fa-solid fa-arrows-rotate" aria-hidden="true"></i> 다시 시도</button>
+        </div>
+    </div>
+
+    <!-- 메뉴 바: 링크의 #값(예: #make)과 data-page가 같은 section이 오른쪽 본문에 보인다
+         (휴대폰에서는 화면 위쪽 가로 메뉴 + '전체 메뉴' 버튼) -->
+    <header class="sidebar">
+        <!-- 본문 바로가기: 키보드 사용자가 메뉴를 건너뛰고 지금 화면의 제목으로 바로 감 (Tab을 처음 누르면 나타남)
+             메뉴 바(header) 안에 두어서 불러오는 동안에는 메뉴 바와 함께 숨겨짐
+             href="#"인 까닭: #main 같은 값을 쓰면 메뉴 주소(#home, #make …)로 읽혀서 홈 화면으로 바뀌기 때문 (card_script.js가 처리) -->
+        <a class="skip-link" href="#" data-skip>본문 바로가기</a>
+
+        <!-- 휴대폰에서만 보이는 '전체 메뉴' 버튼: 메뉴 9개를 묶음별로 보여 주는 창(#menuSheet)을 엶 -->
+        <button type="button" class="menu-all" id="menuAll" aria-haspopup="dialog" aria-controls="menuSheet"><i class="fa-solid fa-bars" aria-hidden="true"></i> 전체 메뉴</button>
+
+        <nav class="menu" aria-label="주 메뉴">
+            <a href="#home"><i class="fa-solid fa-house" aria-hidden="true"></i> 홈</a>
+
+            <p class="menu-title">내 명함</p>
+            <a href="#make"><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i> 명함 제작</a>
+            <a href="#qr"><i class="fa-solid fa-qrcode" aria-hidden="true"></i> QR 공유</a>
+            <a href="#portfolio"><i class="fa-solid fa-folder-open" aria-hidden="true"></i> 포트폴리오</a>
+
+            <p class="menu-title">관리</p>
+            <a href="#search"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i> 검색·AI 노출</a>
+            <a href="#stats"><i class="fa-solid fa-chart-simple" aria-hidden="true"></i> 통계</a>
+            <a href="#privacy"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> 개인정보</a>
+
+            <p class="menu-title">기업</p>
+            <a href="#company"><i class="fa-solid fa-building" aria-hidden="true"></i> 기업 일괄 등록</a>
+
+            <p class="menu-title">설정</p>
+            <a href="#account"><i class="fa-solid fa-circle-user" aria-hidden="true"></i> 계정</a>
+        </nav>
+
+        <!-- 메뉴 바 아래: (데모 모드 안내) · 로그인한 사람 · 로그아웃 -->
+        <div class="side-foot">
+            <div class="mode-note" data-mode="local">
+                <p class="mode-badge"><i class="fa-solid fa-flask" aria-hidden="true"></i> 데모 모드<span class="mode-badge-sub"><span class="mode-dot" aria-hidden="true"> · </span>이 브라우저에만 저장돼요</span></p>
+                <p class="mode-help">서버를 켜면 실제 서비스로 동작해요. <a href="#account">자세히</a></p>
+            </div>
+            <!-- 내 이름과 이메일 (card_script.js의 renderUserChip이 채움). 누르면 계정 화면 -->
+            <a href="#account" class="user-chip">
+                <span class="user-avatar" id="userAvatar" data-user-avatar aria-hidden="true"></span>
+                <span class="user-text">
+                    <span class="user-name" id="userName" data-user-name></span>
+                    <span class="user-email" id="userEmail" data-user-email></span>
+                </span>
+            </a>
+            <button type="button" class="logout" data-logout><i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i> 로그아웃</button>
+        </div>
+    </header>
+
+    <!-- 본문: 메뉴 하나당 section 하나. 처음엔 홈만 보이고 나머지는 hidden (card_script.js가 바꿔 줌)
+         data-empty: 발행한 명함이 없을 때만 보임 / data-has-cards: 명함이 있을 때만 보임
+         data-mode="local": 데모 모드에서만 보임 / data-mode="server": 서버 모드에서만 보임 (card_style.css) -->
+    <main class="content">
+        <!-- ===== 홈 ===== -->
+        <section data-page="home">
+            <div class="page-head">
+                <div>
+                    <h1 tabindex="-1">홈</h1>
+                    <p class="desc">내 명함 현황을 한눈에 확인해요.</p>
+                </div>
+                <!-- 명함이 있을 때만 보임 (처음에는 아래 '첫 명함 만들기' 하나만) -->
+                <button type="button" class="btn btn-ghost" data-new-card data-has-cards hidden><i class="fa-solid fa-plus" aria-hidden="true"></i> 새 명함</button>
+            </div>
+
+            <!-- 서버 모드: 명함이 최대 장수(20장)일 때 (card_script.js의 updateCardLimit) -->
+            <p class="notice limit-note" data-card-limit hidden><i class="fa-solid fa-circle-info" aria-hidden="true"></i><span>명함은 <span data-max-cards>20</span>장까지 만들 수 있어요. 쓰지 않는 명함을 지우면 새로 만들 수 있어요.</span></p>
+
+            <div class="box empty" data-empty hidden>
+                <i class="fa-regular fa-address-card empty-icon" aria-hidden="true"></i>
+                <h2>아직 발행한 명함이 없어요</h2>
+                <p>템플릿 선택, 정보 입력, 발행 3단계면 첫 명함이 완성돼요.</p>
+                <button type="button" class="btn" data-new-card>첫 명함 만들기</button>
+                <!-- 명함을 만든 뒤에 할 수 있는 일 미리 보기 -->
+                <h3 class="tour-title">명함을 만들면 이런 걸 할 수 있어요</h3>
+                <ul class="tour-grid">
+                    <li><i class="fa-solid fa-qrcode" aria-hidden="true"></i><strong>QR 공유</strong><span>주소와 QR로 바로 건네요</span></li>
+                    <li><i class="fa-solid fa-folder-open" aria-hidden="true"></i><strong>포트폴리오</strong><span>작업 파일과 영상을 붙여요</span></li>
+                    <li><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i><strong>검색·AI 노출</strong><span>이름으로 다시 찾게 해요</span></li>
+                    <li><i class="fa-solid fa-chart-simple" aria-hidden="true"></i><strong>통계</strong><span>몇 번 열렸는지 봐요</span></li>
+                    <li><i class="fa-solid fa-shield-halved" aria-hidden="true"></i><strong>개인정보</strong><span>보여 줄 정보를 골라요</span></li>
+                    <li><i class="fa-solid fa-building" aria-hidden="true"></i><strong>기업 일괄 등록</strong><span>직원 명함을 한 번에 만들어요</span></li>
+                </ul>
+            </div>
+
+            <div class="stack home-stack" data-has-cards hidden>
+                <!-- 서버 모드에서 최근 7일 동안 한 번도 열리지 않았을 때: 나눠 보라고 먼저 안내 -->
+                <div class="box share-card" id="homeZero" hidden>
+                    <canvas class="share-qr" id="homeZeroQr" role="img" aria-label="최근 명함의 QR 코드"></canvas>
+                    <div class="share-text">
+                        <h2>명함을 나눠 보세요</h2>
+                        <p class="box-desc">아직 최근 7일 동안 명함이 열린 기록이 없어요. 주소나 QR을 건네면 여기에 숫자가 쌓여요. <a href="#stats">어떻게 세나요?</a></p>
+                        <div class="btn-row">
+                            <button type="button" class="btn btn-sm" id="homeZeroCopy"><i class="fa-solid fa-copy" aria-hidden="true"></i> 주소 복사</button>
+                            <a class="btn btn-ghost btn-sm" href="#qr"><i class="fa-solid fa-qrcode" aria-hidden="true"></i> QR 공유</a>
+                        </div>
+                        <p class="copy-status" id="homeZeroStatus" role="status"></p>
+                    </div>
+                </div>
+
+                <div class="section-head">
+                    <h2>최근 7일 요약</h2>
+                    <span class="badge badge-gray" data-mode="local">예시 데이터</span>
+                    <!-- 서버 모드: 언제 받은 통계인지 + 새로 고침 -->
+                    <span class="stats-sync" data-mode="server">
+                        <span class="stats-stamp" data-stats-stamp></span>
+                        <button type="button" class="btn btn-ghost btn-sm" data-stats-refresh><i class="fa-solid fa-arrows-rotate" aria-hidden="true"></i> 새로 고침</button>
+                    </span>
+                </div>
+                <!-- 숫자 요약: card_script.js가 채움 -->
+                <ul class="kpi-list" id="homeKpis"></ul>
+
+                <div class="dash-grid">
+                    <div class="box">
+                        <div class="box-head">
+                            <h2>조회수 추이</h2>
+                            <span class="box-sub">최근 14일 · 모든 명함</span>
+                        </div>
+                        <!-- 막대그래프: card_script.js가 그림. 같은 값을 표로도 볼 수 있다 -->
+                        <figure class="chart" id="homeChart">
+                            <div class="chart-plot" tabindex="0" role="img"></div>
+                            <p class="chart-live sr-only" aria-live="polite"></p>
+                            <div class="chart-foot">
+                                <p class="chart-hint"><span class="hint-mouse">막대에 마우스를 올리거나, 그래프에서 ←→ 키를 눌러 날짜별 값을 봐요.</span><span class="hint-touch">막대를 누르면 날짜별 값을 볼 수 있어요.</span></p>
+                                <button type="button" class="chart-toggle" aria-expanded="false" aria-controls="homeChartTable">표로 보기</button>
+                            </div>
+                            <!-- 표가 길면 이 칸 안에서 스크롤: 키보드로도 스크롤할 수 있게 tabindex -->
+                            <div class="table-wrap" id="homeChartTable" tabindex="0" role="region" aria-label="날짜별 조회수 표" hidden>
+                                <table class="data-table chart-table"></table>
+                            </div>
+                        </figure>
+                    </div>
+
+                    <div class="box">
+                        <div class="box-head">
+                            <h2>할 일</h2>
+                            <span class="box-sub">검색·AI가 더 잘 찾게</span>
+                        </div>
+                        <ul class="todo-list" id="homeTodo"></ul>
+                    </div>
+                </div>
+
+                <div class="box card-list-box">
+                    <div class="box-head">
+                        <h2 id="cardListTitle" tabindex="-1">나의 명함 <span class="count" id="cardCount"></span></h2>
+                        <span class="box-sub" data-mode="local">조회수는 최근 30일 예시 데이터</span>
+                        <span class="box-sub" data-mode="server">조회수는 최근 30일 기록</span>
+                    </div>
+                    <ul class="card-grid" id="cardList"></ul>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===== 명함 제작 ===== -->
+        <section data-page="make" hidden>
+            <h1 tabindex="-1">명함 제작</h1>
+            <p class="desc">템플릿 선택, 정보 입력, 미리보기·발행 3단계로 명함을 만들어요.</p>
+            <!-- 이미 있는 명함을 고칠 때만 보이는 안내 (card_script.js의 updateMakeMode) -->
+            <p class="mode-line" id="makeMode" hidden></p>
+            <!-- 서버 모드: 명함이 최대 장수일 때 새 명함을 시작하지 못하게 안내 -->
+            <p class="notice limit-note" id="makeLimit" hidden><i class="fa-solid fa-circle-info" aria-hidden="true"></i><span>명함은 <span data-max-cards>20</span>장까지 만들 수 있어요. <a href="#home">홈</a>에서 쓰지 않는 명함을 지우면 새로 만들 수 있어요.</span></p>
+
+            <!-- 단계 표시: card_script.js가 지금 단계에 current, 끝난 단계에 done을 붙인다 -->
+            <ol class="steps make-steps">
+                <li data-step="1"><span class="step-num">1</span> 템플릿 선택</li>
+                <li data-step="2"><span class="step-num">2</span> 정보 입력</li>
+                <li data-step="3"><span class="step-num">3</span> 미리보기·발행</li>
+            </ol>
+
+            <!-- data-step: 지금 단계 (card_script.js가 바꿈) -->
+            <div class="editor" data-step="1">
+                <div class="box">
+                    <!-- 1단계: 템플릿 선택. 썸네일은 card_script.js가 예시 정보로 그려 넣는다 -->
+                    <div class="step-panel" data-panel="1">
+                        <h2 class="panel-title" id="templateTitle" tabindex="-1">템플릿을 골라 주세요</h2>
+                        <div class="template-list template-list-2" role="radiogroup" aria-labelledby="templateTitle">
+                            <label class="template-option">
+                                <input type="radio" name="template" value="basic" checked>
+                                <span class="template-thumb" aria-hidden="true"></span>
+                                <span class="template-check" aria-hidden="true"><i class="fa-solid fa-check"></i></span>
+                                <span class="template-name">기본</span>
+                                <span class="template-desc">파란 커버에 가운데 정렬</span>
+                            </label>
+                            <label class="template-option">
+                                <input type="radio" name="template" value="minimal">
+                                <span class="template-thumb" aria-hidden="true"></span>
+                                <span class="template-check" aria-hidden="true"><i class="fa-solid fa-check"></i></span>
+                                <span class="template-name">미니멀</span>
+                                <span class="template-desc">왼쪽 정렬과 가는 선</span>
+                            </label>
+                            <label class="template-option">
+                                <input type="radio" name="template" value="dark">
+                                <span class="template-thumb" aria-hidden="true"></span>
+                                <span class="template-check" aria-hidden="true"><i class="fa-solid fa-check"></i></span>
+                                <span class="template-name">다크</span>
+                                <span class="template-desc">어두운 배경에 파란 포인트</span>
+                            </label>
+                            <label class="template-option">
+                                <input type="radio" name="template" value="soft">
+                                <span class="template-thumb" aria-hidden="true"></span>
+                                <span class="template-check" aria-hidden="true"><i class="fa-solid fa-check"></i></span>
+                                <span class="template-name">소프트</span>
+                                <span class="template-desc">연파랑 배경과 둥근 버튼</span>
+                            </label>
+                            <label class="template-option">
+                                <input type="radio" name="template" value="gradient">
+                                <span class="template-thumb" aria-hidden="true"></span>
+                                <span class="template-check" aria-hidden="true"><i class="fa-solid fa-check"></i></span>
+                                <span class="template-name">그라데이션</span>
+                                <span class="template-desc">파랑·보라로 번지는 둥근 띠</span>
+                            </label>
+                            <label class="template-option">
+                                <input type="radio" name="template" value="classic">
+                                <span class="template-thumb" aria-hidden="true"></span>
+                                <span class="template-check" aria-hidden="true"><i class="fa-solid fa-check"></i></span>
+                                <span class="template-name">클래식</span>
+                                <span class="template-desc">아이보리 종이와 명조체</span>
+                            </label>
+                            <label class="template-option">
+                                <input type="radio" name="template" value="bold">
+                                <span class="template-thumb" aria-hidden="true"></span>
+                                <span class="template-check" aria-hidden="true"><i class="fa-solid fa-check"></i></span>
+                                <span class="template-name">볼드</span>
+                                <span class="template-desc">진한 파랑 바탕에 큰 이름</span>
+                            </label>
+                            <label class="template-option">
+                                <input type="radio" name="template" value="forest">
+                                <span class="template-thumb" aria-hidden="true"></span>
+                                <span class="template-check" aria-hidden="true"><i class="fa-solid fa-check"></i></span>
+                                <span class="template-name">포레스트</span>
+                                <span class="template-desc">초록 포인트와 가로 프로필</span>
+                            </label>
+                        </div>
+                        <div class="step-buttons">
+                            <button type="button" class="btn" data-go="2" id="templateNext">다음</button>
+                        </div>
+                    </div>
+
+                    <!-- 2단계: 정보 입력. 입력하는 대로 오른쪽 미리보기에 반영된다 -->
+                    <form class="step-panel info-form" data-panel="2" novalidate autocomplete="off" hidden>
+                        <div class="panel-head">
+                            <h2 class="panel-title" tabindex="-1">정보를 입력해 주세요</h2>
+                            <p class="panel-desc"><span class="req" aria-hidden="true">*</span> 표시는 꼭 입력해야 해요. 비어 있는 칸은 미리보기에 흐린 예시로 보여요.</p>
+                        </div>
+
+                        <!-- 프로필 사진: 고르면 card_script.js가 가운데를 정사각형으로 잘라 줄인 뒤 바로 보관함(서버 또는 이 브라우저)에 넣는다 -->
+                        <fieldset class="field photo-field">
+                            <legend>프로필 사진</legend>
+                            <div class="photo-row">
+                                <span class="photo-preview" id="fPhotoPreview" aria-hidden="true"></span>
+                                <div class="photo-side">
+                                    <div class="photo-buttons">
+                                        <button type="button" class="btn btn-ghost btn-sm" id="fPhotoPick" aria-describedby="fPhotoHelp fPhotoError">사진 고르기</button>
+                                        <button type="button" class="btn btn-ghost btn-sm" id="fPhotoRemove" hidden>사진 빼기</button>
+                                    </div>
+                                    <p class="field-help" id="fPhotoHelp">JPG·PNG·WEBP 사진의 가운데를 정사각형으로 잘라 넣어요. 위치 정보 같은 사진 속 정보는 빼고 저장해요.<span data-mode="local"> 데모 모드라서 이 브라우저에서만 보여요.</span></p>
+                                </div>
+                            </div>
+                            <input type="file" id="fPhoto" accept="image/jpeg,image/png,image/webp,image/gif" hidden>
+                            <p class="field-error" id="fPhotoError" role="alert"></p>
+                        </fieldset>
+
+                        <div class="field">
+                            <label for="fName">이름 <span class="req" aria-hidden="true">*</span></label>
+                            <input type="text" id="fName" maxlength="20" autocomplete="name" placeholder="예: 김하늘" required aria-describedby="fNameError">
+                            <p class="field-error" id="fNameError"></p>
+                        </div>
+
+                        <div class="field-row">
+                            <div class="field">
+                                <label for="fTitle">직함</label>
+                                <input type="text" id="fTitle" maxlength="20" autocomplete="organization-title" placeholder="예: 브랜드 디자이너">
+                            </div>
+                            <div class="field">
+                                <label for="fCompany">회사</label>
+                                <input type="text" id="fCompany" maxlength="20" autocomplete="organization" placeholder="예: 하늘스튜디오">
+                            </div>
+                        </div>
+
+                        <div class="field">
+                            <label for="fIntro">한 줄 소개</label>
+                            <input type="text" id="fIntro" maxlength="40" placeholder="예: 서울 기반 브랜드 디자이너, 경력 7년" aria-describedby="fIntroHelp">
+                            <p class="field-help" id="fIntroHelp">지역·직업·경력처럼 사실과 숫자를 넣으면 검색과 AI가 더 잘 찾아요.</p>
+                        </div>
+
+                        <div class="field-row">
+                            <div class="field">
+                                <label for="fPhone">휴대폰 번호</label>
+                                <input type="tel" id="fPhone" maxlength="20" autocomplete="tel" placeholder="010-1234-5678" aria-describedby="fPhoneHelp fPhoneError">
+                                <p class="field-help" id="fPhoneHelp">숫자만 입력하면 하이픈(-)은 자동으로 들어가요.</p>
+                                <p class="field-error" id="fPhoneError"></p>
+                            </div>
+                            <div class="field">
+                                <label for="fEmail">이메일</label>
+                                <input type="email" id="fEmail" maxlength="60" autocomplete="email" placeholder="name@example.com" aria-describedby="fEmailError">
+                                <p class="field-error" id="fEmailError"></p>
+                            </div>
+                        </div>
+
+                        <!-- SNS: 주소를 붙여 넣으면 card_script.js가 X·인스타그램·스레드 중 무엇인지 알아보고 로고를 보여 준다 -->
+                        <fieldset class="field">
+                            <legend>SNS 주소</legend>
+                            <p class="field-help" id="snsHelp">X, 인스타그램, 스레드 주소를 붙여 넣으면 자동으로 알아봐요.</p>
+                            <div class="sns-input">
+                                <span class="sns-badge" aria-hidden="true"><i class="fa-solid fa-link"></i></span>
+                                <input type="url" class="sns-url" id="fSns1" maxlength="200" aria-label="SNS 주소 1" aria-describedby="snsHelp sns1Status" placeholder="https://www.instagram.com/아이디">
+                            </div>
+                            <p class="sns-status" id="sns1Status" aria-live="polite"></p>
+                            <div class="sns-input">
+                                <span class="sns-badge" aria-hidden="true"><i class="fa-solid fa-link"></i></span>
+                                <input type="url" class="sns-url" maxlength="200" aria-label="SNS 주소 2" aria-describedby="snsHelp sns2Status" placeholder="https://x.com/아이디">
+                            </div>
+                            <p class="sns-status" id="sns2Status" aria-live="polite"></p>
+                            <div class="sns-input">
+                                <span class="sns-badge" aria-hidden="true"><i class="fa-solid fa-link"></i></span>
+                                <input type="url" class="sns-url" maxlength="200" aria-label="SNS 주소 3" aria-describedby="snsHelp sns3Status" placeholder="https://www.threads.com/@아이디">
+                            </div>
+                            <p class="sns-status" id="sns3Status" aria-live="polite"></p>
+                        </fieldset>
+
+                        <div class="step-buttons">
+                            <button type="button" class="btn btn-ghost" data-go="1">이전</button>
+                            <button type="submit" class="btn">다음</button>
+                        </div>
+                    </form>
+
+                    <!-- 3단계: 미리보기·발행 -->
+                    <div class="step-panel" data-panel="3" hidden>
+                        <div class="panel-head">
+                            <h2 class="panel-title" tabindex="-1">발행 전에 확인해 주세요</h2>
+                            <p class="panel-desc">미리보기가 명함을 받은 사람이 보게 될 화면이에요.</p>
+                        </div>
+
+                        <fieldset class="field">
+                            <legend>공개 설정</legend>
+                            <!-- 이름은 굵은 글자만(aria-labelledby), 아래 설명은 aria-describedby로 따로 읽어 줌 -->
+                            <label class="check">
+                                <input type="checkbox" id="fShowPhone" aria-labelledby="fShowPhoneName" aria-describedby="fShowPhoneSub" checked>
+                                <span><strong id="fShowPhoneName">휴대폰 번호 공개</strong><span id="fShowPhoneSub">끄면 전화·문자 버튼과 연락처 파일에서 번호가 빠져요.</span></span>
+                            </label>
+                            <label class="check">
+                                <input type="checkbox" id="fSearchable" aria-labelledby="fSearchableName" aria-describedby="fSearchableSub" checked>
+                                <span><strong id="fSearchableName">검색 노출</strong><span id="fSearchableSub">검색엔진과 AI가 내 명함을 찾을 수 있어요. 끄면 검색 결과에 올리지 않아요.</span></span>
+                            </label>
+                            <p class="field-help">이메일·SNS·포트폴리오 공개 여부는 <a href="#privacy">개인정보</a> 메뉴에서 정할 수 있어요.</p>
+                        </fieldset>
+
+                        <!-- 서버 모드에서 발행(저장)에 실패했을 때 이유 (role="alert": 바로 읽어 줌) -->
+                        <p class="form-error" id="publishError" role="alert"></p>
+
+                        <div class="step-buttons">
+                            <button type="button" class="btn btn-ghost" data-go="2">이전</button>
+                            <button type="button" class="btn" id="publishBtn">발행하기</button>
+                        </div>
+                    </div>
+
+                    <!-- 발행 완료: 명함 주소와 QR 코드 -->
+                    <div class="step-panel publish-done" data-panel="done" hidden>
+                        <div class="panel-head">
+                            <i class="fa-solid fa-circle-check done-icon" aria-hidden="true"></i>
+                            <h2 class="panel-title" id="doneTitle" tabindex="-1">명함을 발행했어요</h2>
+                            <p class="panel-desc">QR 코드나 주소로 명함을 전해 보세요. 홈에서 조회수를 확인할 수 있어요.</p>
+                            <p class="panel-desc" data-mode="server">이 주소와 QR은 정보를 고쳐도 바뀌지 않아요.</p>
+                        </div>
+
+                        <canvas class="qr" id="qrCanvas" role="img" aria-label="내 명함 페이지로 가는 QR 코드"></canvas>
+                        <p class="qr-error" id="qrError" hidden>QR 코드를 만들지 못했어요. 인터넷 연결을 확인해 주세요.</p>
+
+                        <div class="url-box">
+                            <label for="publishedUrl">명함 주소</label>
+                            <div class="url-row">
+                                <input type="text" id="publishedUrl" readonly>
+                                <button type="button" class="btn btn-ghost" id="copyBtn"><i class="fa-solid fa-copy" aria-hidden="true"></i> 복사</button>
+                            </div>
+                            <p class="copy-status" id="copyStatus" role="status"></p>
+                        </div>
+
+                        <!-- 공유하기: 공유 기능이 있는 브라우저에서만 보임. 휴대폰(손가락으로 쓰는 기기)에서는 이것이 주 버튼이 되고
+                             '명함 페이지 열기'는 보조 버튼 '내 명함 보기'가 됨 (card_script.js의 setShareButtons, 휴대폰에서는 주 버튼이 맨 위로) -->
+                        <div class="step-buttons">
+                            <a class="btn btn-wide" id="openCard" target="_blank" rel="noopener"><i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i> <span data-open-label>명함 페이지 열기</span></a>
+                            <button type="button" class="btn btn-ghost" id="doneShare" hidden><i class="fa-solid fa-share-nodes" aria-hidden="true"></i> 공유하기</button>
+                            <button type="button" class="btn btn-ghost" data-go="2"><i class="fa-solid fa-pen" aria-hidden="true"></i> 수정하기</button>
+                            <a class="btn btn-ghost" id="qrDownload" download="명함_QR.png"><i class="fa-solid fa-download" aria-hidden="true"></i> QR 저장</a>
+                            <button type="button" class="btn btn-ghost" data-new-card><i class="fa-solid fa-plus" aria-hidden="true"></i> 새 명함</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 오른쪽: 휴대폰 미리보기 -->
+                <div class="editor-preview">
+                    <p class="preview-label">미리보기</p>
+                    <div class="phone">
+                        <div class="phone-screen" tabindex="0" role="region" aria-label="명함 미리보기 (길면 화살표 키로 스크롤)">
+                            <!-- 명함은 template_script.js의 renderCard가 그린다 -->
+                            <article class="mcard" id="cardPreview"></article>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===== QR 공유 ===== -->
+        <section data-page="qr" hidden>
+            <h1 tabindex="-1">QR 공유</h1>
+            <p class="desc">명함마다 고유한 주소와 QR이 있어서, 받는 사람은 앱 없이 바로 열어 볼 수 있어요.</p>
+
+            <div class="box empty" data-empty hidden>
+                <i class="fa-solid fa-qrcode empty-icon" aria-hidden="true"></i>
+                <h2>공유할 명함이 없어요</h2>
+                <p>명함을 발행하면 주소와 QR 코드가 생겨요.</p>
+                <button type="button" class="btn" data-new-card>명함 만들기</button>
+            </div>
+
+            <div class="stack" data-has-cards hidden>
+                <div class="toolbar">
+                    <div class="picker">
+                        <label for="qrCard">명함</label>
+                        <select id="qrCard" class="card-select"></select>
+                    </div>
+                </div>
+
+                <div class="with-preview">
+                    <div class="stack">
+                        <div class="box qr-box">
+                            <h2>QR 코드</h2>
+                            <canvas class="qr qr-big" id="qrPageCanvas" role="img" aria-label="명함 페이지로 가는 QR 코드"></canvas>
+                            <p class="qr-error" id="qrPageError" hidden>
+                                <span data-mode="local">QR 코드를 만들지 못했어요. 인터넷 연결을 확인하거나, 포트폴리오·소개를 줄여 주세요.</span>
+                                <span data-mode="server">QR 코드를 만들지 못했어요. 인터넷 연결을 확인한 뒤 새로고침해 주세요.</span>
+                            </p>
+
+                            <div class="seg" role="radiogroup" aria-label="QR 색">
+                                <label><input type="radio" name="qrColor" value="#191F28" checked><span>검정</span></label>
+                                <label><input type="radio" name="qrColor" value="#0064FF"><span>파랑</span></label>
+                            </div>
+
+                            <div class="url-box">
+                                <label for="qrPageUrl">명함 주소</label>
+                                <div class="url-row">
+                                    <input type="text" id="qrPageUrl" readonly>
+                                    <button type="button" class="btn btn-ghost" id="qrPageCopy"><i class="fa-solid fa-copy" aria-hidden="true"></i> 복사</button>
+                                </div>
+                                <p class="copy-status" id="qrPageCopyStatus" role="status"></p>
+                            </div>
+
+                            <!-- 휴대폰에서는 '공유하기'가 주 버튼 (발행 완료 화면과 같게, card_script.js의 setShareButtons) -->
+                            <div class="btn-row">
+                                <a class="btn" id="qrPageOpen" target="_blank" rel="noopener"><i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i> <span data-open-label>명함 페이지 열기</span></a>
+                                <a class="btn btn-ghost" id="qrPageDownload" download><i class="fa-solid fa-download" aria-hidden="true"></i> QR 저장</a>
+                                <button type="button" class="btn btn-ghost" id="qrPageShare" hidden><i class="fa-solid fa-share-nodes" aria-hidden="true"></i> 공유하기</button>
+                            </div>
+                        </div>
+
+                        <!-- 서버 모드 + 이 컴퓨터 주소(localhost)로 열었을 때: 휴대폰은 localhost를 열 수 없다는 안내 -->
+                        <div class="notice lan-note" id="lanNote" hidden>
+                            <i class="fa-solid fa-mobile-screen" aria-hidden="true"></i>
+                            <div>
+                                <p><strong>휴대폰으로 QR을 시험하려면</strong> 지금 주소(<span id="lanHost"></span>)는 이 컴퓨터에서만 열려서, 휴대폰으로 QR을 찍어도 명함이 열리지 않아요. 휴대폰을 이 컴퓨터와 같은 와이파이에 연결하고, 이 컴퓨터에서 아래 주소로 대시보드를 다시 열어 QR을 만들어 주세요. (그 주소에서 한 번 더 로그인해야 해요)</p>
+                                <ul class="lan-list" id="lanList"></ul>
+                            </div>
+                        </div>
+
+                        <!-- 서버 모드: 명함 주소(/c/뒤) 직접 정하기 -->
+                        <form class="box" id="slugForm" data-mode="server" novalidate>
+                            <h2>내 주소 바꾸기</h2>
+                            <p class="box-desc">기억하기 쉬운 주소로 바꿀 수 있어요. 예전 주소와 이미 나눠 준 QR도 새 주소로 이어져서 계속 열려요.</p>
+                            <div class="field">
+                                <label for="slugInput">새 주소</label>
+                                <div class="slug-row">
+                                    <span class="slug-prefix" id="slugPrefix"></span>
+                                    <input type="text" id="slugInput" maxlength="30" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="kim-haneul" aria-describedby="slugPrefix slugHelp slugInputError">
+                                </div>
+                                <p class="field-help" id="slugHelp">영문 소문자·숫자·하이픈(-)으로 3~30자. 처음과 끝은 영문이나 숫자로 써 주세요.</p>
+                                <p class="field-error" id="slugInputError"></p>
+                            </div>
+                            <p class="form-error" id="slugFormError" role="alert"></p>
+                            <div class="step-buttons">
+                                <button type="submit" class="btn btn-ghost" id="slugSave">주소 바꾸기</button>
+                            </div>
+                            <p class="copy-status" id="slugStatus" role="status"></p>
+                        </form>
+
+                        <div class="box">
+                            <h2 id="qrShareTitle">공유 문구</h2>
+                            <p class="box-desc">이메일 서명이나 SNS 프로필에 그대로 붙여 넣어 보세요.</p>
+                            <textarea class="text-area" id="qrShareText" rows="4" readonly aria-labelledby="qrShareTitle"></textarea>
+                            <div class="btn-row">
+                                <button type="button" class="btn btn-ghost" id="qrShareCopy"><i class="fa-solid fa-copy" aria-hidden="true"></i> 문구 복사</button>
+                            </div>
+                            <p class="copy-status" id="qrShareStatus" role="status"></p>
+                        </div>
+
+                        <div class="box">
+                            <h2>QR, 이렇게 써 보세요</h2>
+                            <ul class="tip-list">
+                                <li><i class="fa-solid fa-camera" aria-hidden="true"></i><span><strong>휴대폰 기본 카메라로</strong> 찍으면 앱 없이 바로 열려요.</span></li>
+                                <li><i class="fa-solid fa-envelope" aria-hidden="true"></i><span><strong>이메일 서명</strong>에 QR 이미지와 주소를 함께 넣어요.</span></li>
+                                <li><i class="fa-solid fa-display" aria-hidden="true"></i><span><strong>발표 자료 마지막 장</strong>에 띄워 두면 질문한 사람이 바로 저장해요.</span></li>
+                                <li><i class="fa-solid fa-video" aria-hidden="true"></i><span><strong>화상 회의</strong>에서 화면 공유로 보여 줘요.</span></li>
+                            </ul>
+                            <p class="note" data-mode="local">데모 모드라서 정보를 고치면 주소와 QR이 바뀌어요. 바뀐 뒤에는 새 QR을 다시 나눠 주세요. (서버를 켜면 주소와 QR이 바뀌지 않아요)</p>
+                            <p class="note" data-mode="server">정보를 고쳐도 주소와 QR은 그대로예요. 한 번 인쇄하거나 나눠 준 QR을 계속 쓸 수 있어요.</p>
+                        </div>
+                    </div>
+
+                    <div class="side-preview">
+                        <p class="preview-label" data-preview-label>받는 사람 화면</p>
+                        <div class="phone">
+                            <div class="phone-screen" tabindex="0" role="region" aria-label="명함 미리보기 (길면 화살표 키로 스크롤)">
+                                <article class="mcard" id="qrPreview"></article>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===== 포트폴리오 ===== -->
+        <section data-page="portfolio" hidden>
+            <h1 tabindex="-1">포트폴리오</h1>
+            <p class="desc">파일과 영상 링크를 올려 두면 명함을 받은 사람이 미리 보고 내려받을 수 있어요.</p>
+
+            <div class="box empty" data-empty hidden>
+                <i class="fa-solid fa-folder-open empty-icon" aria-hidden="true"></i>
+                <h2>먼저 명함을 만들어 주세요</h2>
+                <p>포트폴리오는 명함마다 따로 붙어요.</p>
+                <button type="button" class="btn" data-new-card>명함 만들기</button>
+            </div>
+
+            <div class="stack" data-has-cards hidden>
+                <div class="toolbar">
+                    <div class="picker">
+                        <label for="pfCard">명함</label>
+                        <select id="pfCard" class="card-select"></select>
+                    </div>
+                </div>
+
+                <div class="with-preview">
+                    <div class="stack">
+                        <div class="box">
+                            <h2>파일 올리기</h2>
+                            <!-- 끌어다 놓기 영역: 키보드 사용자는 '파일 고르기' 버튼을 쓴다 -->
+                            <div class="dropzone" id="pfDrop">
+                                <i class="fa-solid fa-cloud-arrow-up dropzone-icon" aria-hidden="true"></i>
+                                <p class="dropzone-text" id="pfDropText">여기에 파일을 끌어다 놓거나</p>
+                                <button type="button" class="btn btn-ghost" id="pfPick" aria-describedby="pfFileHelp">파일 고르기</button>
+                                <input type="file" id="pfFile" accept=".pdf,.jpg,.jpeg,.png,.gif,.webp,.ppt,.pptx,.hwp,.hwpx" multiple hidden>
+                                <p class="field-help" id="pfFileHelp">PDF·이미지(JPG·PNG·GIF·WEBP)·PPT·한글(HWP), 파일당 20MB까지</p>
+                            </div>
+                            <p class="field-error" id="pfFileError" role="alert"></p>
+                            <!-- 서버 모드: 올리는 중인 파일과 진행률, 실패한 파일 (card_script.js의 renderUploads) -->
+                            <ul class="upload-list" id="pfUploads" aria-label="올리는 중인 파일" hidden></ul>
+                        </div>
+
+                        <form class="box" id="pfLinkForm" novalidate>
+                            <h2>영상·링크 추가</h2>
+                            <div class="field-row">
+                                <div class="field">
+                                    <label for="pfLinkTitle">제목</label>
+                                    <input type="text" id="pfLinkTitle" maxlength="40" placeholder="예: 브랜딩 작업 영상">
+                                </div>
+                                <div class="field">
+                                    <label for="pfLinkUrl">주소 <span class="req" aria-hidden="true">*</span></label>
+                                    <input type="url" id="pfLinkUrl" maxlength="300" required placeholder="https://youtu.be/영상주소" aria-describedby="pfLinkUrlError">
+                                    <p class="field-error" id="pfLinkUrlError"></p>
+                                </div>
+                            </div>
+                            <div class="step-buttons">
+                                <button type="submit" class="btn" id="pfLinkAdd"><i class="fa-solid fa-plus" aria-hidden="true"></i> 추가</button>
+                            </div>
+                        </form>
+
+                        <div class="box">
+                            <div class="box-head">
+                                <h2 id="pfListTitle" tabindex="-1">올린 자료</h2>
+                                <span class="box-sub" id="pfCount"></span>
+                            </div>
+                            <ul class="pf-list" id="pfList"></ul>
+                            <p class="empty-line" id="pfEmpty">아직 올린 자료가 없어요.</p>
+                            <p class="copy-status" id="pfStatus" role="status"></p>
+                            <p class="note" data-mode="local">데모 모드라서 파일은 이 브라우저에만 보관돼요. 그래서 다른 기기에서 명함을 열면 영상·링크만 볼 수 있어요.</p>
+                            <p class="note" data-mode="server">파일은 서버에 보관돼서, 명함을 받은 사람이 어느 기기에서든 보고 받을 수 있어요. 올린 파일은 모두 합쳐 200MB까지예요.</p>
+                        </div>
+                    </div>
+
+                    <div class="side-preview">
+                        <p class="preview-label" data-preview-label>받는 사람 화면</p>
+                        <div class="phone">
+                            <div class="phone-screen" tabindex="0" role="region" aria-label="명함 미리보기 (길면 화살표 키로 스크롤)">
+                                <article class="mcard" id="pfPreview"></article>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===== 검색·AI 노출 ===== -->
+        <!-- 명함 주인에게는 '지금 상태'와 '내가 바꿀 수 있는 것'만 보여 준다.
+             서버 운영 설정(IndexNow, PUBLIC_URL, Search Console 등록)은 README에 있고 화면에는 두지 않음 -->
+        <section data-page="search" hidden>
+            <h1 tabindex="-1">검색·AI 노출</h1>
+            <p class="desc">명함을 건넨 뒤에도 검색 결과와 AI 답변에서 다시 찾을 수 있게 해요.</p>
+
+            <div class="box empty" data-empty hidden>
+                <i class="fa-solid fa-magnifying-glass empty-icon" aria-hidden="true"></i>
+                <h2>먼저 명함을 만들어 주세요</h2>
+                <p>명함을 발행하면 검색 노출 상태와 점수를 볼 수 있어요.</p>
+                <button type="button" class="btn" data-new-card>명함 만들기</button>
+            </div>
+
+            <div class="stack" data-has-cards hidden>
+                <div class="toolbar">
+                    <div class="picker">
+                        <label for="searchCard">명함</label>
+                        <select id="searchCard" class="card-select"></select>
+                    </div>
+                </div>
+
+                <div class="dash-grid even">
+                    <div class="box">
+                        <h2>노출 상태</h2>
+                        <!-- 이름은 굵은 글자만(aria-labelledby), 설명은 aria-describedby로 -->
+                        <label class="switch-row">
+                            <span class="switch-text">
+                                <strong id="searchToggleName">검색 노출</strong>
+                                <span class="switch-sub" id="searchToggleSub">검색엔진과 AI가 내 명함을 찾을 수 있어요. 끄면 검색 결과에 올리지 않아요. 바꿀 때마다 동의 기록이 남아요.</span>
+                            </span>
+                            <input type="checkbox" class="switch" role="switch" id="searchToggle" aria-labelledby="searchToggleName" aria-describedby="searchToggleSub">
+                        </label>
+                        <!-- 지금 상태 한 줄 (card_script.js의 renderSearchPage) -->
+                        <p class="status-line" id="searchState"></p>
+                        <p class="copy-status" id="searchStatus" role="status"></p>
+                    </div>
+
+                    <div class="box">
+                        <h2>검색 최적화 점수</h2>
+                        <p class="score"><span class="score-num" id="seoScore">0</span><span class="score-unit">점 / 100점</span></p>
+                        <div class="meter" aria-hidden="true"><span class="meter-fill" id="seoMeter"></span></div>
+                        <p class="box-desc" id="seoScoreText"></p>
+                    </div>
+                </div>
+
+                <div class="box">
+                    <h2>점검 항목</h2>
+                    <!-- 일부러 끈 항목(숨긴 SNS 등)은 점수에 넣지 않고 '내가 고른 설정'으로만 보여 줌 -->
+                    <ul class="check-list" id="seoChecks"></ul>
+                </div>
+
+                <div class="dash-grid even">
+                    <div class="box">
+                        <div class="box-head">
+                            <h2>검색 결과 미리보기</h2>
+                            <span class="badge badge-gray" id="serpBadge">예시</span>
+                        </div>
+                        <div class="serp" id="serp">
+                            <p class="serp-site"><i class="fa-solid fa-address-card" aria-hidden="true"></i> <span id="serpSite">온라인 명함 › 명함</span></p>
+                            <p class="serp-title" id="serpTitle"></p>
+                            <p class="serp-desc" id="serpDesc"></p>
+                        </div>
+                    </div>
+
+                    <div class="box">
+                        <div class="box-head">
+                            <h2>AI 답변 미리보기</h2>
+                            <span class="badge badge-gray">예시</span>
+                        </div>
+                        <div class="ai-chat">
+                            <p class="ai-q" id="aiQuestion"></p>
+                            <div class="ai-a">
+                                <p id="aiAnswer"></p>
+                                <p class="ai-cite" id="aiCite"><i class="fa-solid fa-link" aria-hidden="true"></i> 출처: <span id="aiSource"></span></p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="box">
+                    <h2>소개 문장 작성 가이드</h2>
+                    <p class="box-desc">AI는 사실과 숫자가 담긴 문장을 더 잘 인용해요. 키워드만 늘어놓으면 오히려 덜 보여요.</p>
+                    <div class="guide-grid">
+                        <div class="guide good">
+                            <p class="guide-label"><i class="fa-solid fa-circle-check" aria-hidden="true"></i> 좋은 예</p>
+                            <ul>
+                                <li>부산 기반 브랜드 디자이너, 경력 7년</li>
+                                <li>스타트업 로고 120개를 만든 그래픽 디자이너</li>
+                            </ul>
+                        </div>
+                        <div class="guide bad">
+                            <p class="guide-label"><i class="fa-solid fa-circle-xmark" aria-hidden="true"></i> 아쉬운 예</p>
+                            <ul>
+                                <li>디자인, 브랜딩, 로고, 마케팅, 최고</li>
+                                <li>열정 가득한 디자이너입니다</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 궁금한 사람만 펼쳐 보는 설명 두 가지 -->
+                <details class="box fold">
+                    <summary>어떻게 검색·AI에 나오나요?</summary>
+                    <ol class="explain-list">
+                        <li><strong>발행하거나 고치면</strong> 검색엔진이 찾아올 수 있게 명함 목록에 올려요.</li>
+                        <li><strong>검색엔진이 명함 페이지를 읽어 가요.</strong> 이름·직함·회사·소개·SNS를 정확히 읽을 수 있게 정리해 두었어요.</li>
+                        <li><strong>보통 며칠 안에</strong> 이름으로 검색하거나 AI에게 물었을 때 명함이 나와요.</li>
+                        <li><strong>검색 노출을 끄면</strong> 목록에서 빼고, 검색 결과에 올리지 말라고 표시해요.</li>
+                    </ol>
+                    <p class="note" data-mode="local">데모 모드에서는 명함 주소 안에 정보가 들어 있어서 검색엔진이 명함마다 따로 찾아가지 못해요. 서버를 켜면 위 순서대로 실제로 동작해요.</p>
+                </details>
+
+                <details class="box fold">
+                    <summary>검색엔진이 읽는 정보 보기</summary>
+                    <p class="box-desc fold-desc">명함 페이지에 자동으로 들어가는 정보예요. 따로 복사하거나 고칠 필요는 없어요.</p>
+                    <dl class="ld-list" id="jsonLdList"></dl>
+                    <!-- 실제 코드 (구조화 데이터 JSON-LD): 길면 칸 안에서 스크롤 -->
+                    <pre class="code" id="jsonLd" tabindex="0" role="region" aria-label="구조화 데이터 코드 (JSON-LD)"></pre>
+                </details>
+            </div>
+        </section>
+
+        <!-- ===== 통계 ===== -->
+        <section data-page="stats" hidden>
+            <h1 tabindex="-1">통계</h1>
+            <p class="desc">내 명함이 얼마나 열리고 저장됐는지 확인해요.</p>
+
+            <div class="box empty" data-empty hidden>
+                <i class="fa-solid fa-chart-simple empty-icon" aria-hidden="true"></i>
+                <h2>아직 통계가 없어요</h2>
+                <p>명함을 발행하면 조회수와 QR 스캔 수를 볼 수 있어요.</p>
+                <button type="button" class="btn" data-new-card>명함 만들기</button>
+            </div>
+
+            <div class="stack" data-has-cards hidden>
+                <p class="notice" data-mode="local"><i class="fa-solid fa-circle-info" aria-hidden="true"></i><span>데모 모드라서 실제 기록 대신, 명함마다 정해진 규칙으로 만든 <strong>예시 데이터</strong>를 보여 줘요.</span></p>
+                <!-- 서버 모드: 실제 기록 안내 + 언제 받은 통계인지 + 새로 고침 -->
+                <div class="notice notice-wide" data-mode="server">
+                    <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
+                    <span class="notice-text">명함이 열린 횟수와 누른 버튼을 날짜별 숫자로만 모아요. 검색 로봇이 연 것과 같은 사람이 30분 안에 다시 연 것은 빼고 세서 대략적인 숫자예요. <a href="policy.html#privacy-stats" target="_blank" rel="noopener">통계를 어떻게 모으나요?<span class="sr-only"> (새 창)</span></a></span>
+                    <span class="stats-sync">
+                        <span class="stats-stamp" data-stats-stamp></span>
+                        <button type="button" class="btn btn-ghost btn-sm" data-stats-refresh><i class="fa-solid fa-arrows-rotate" aria-hidden="true"></i> 새로 고침</button>
+                    </span>
+                </div>
+
+                <!-- 필터: 아래 숫자·그래프가 모두 이 조건으로 바뀐다 -->
+                <div class="toolbar">
+                    <div class="picker">
+                        <label for="statsCard">명함</label>
+                        <select id="statsCard" class="card-select" data-all></select>
+                    </div>
+                    <div class="seg" role="radiogroup" aria-label="기간">
+                        <label><input type="radio" name="statsPeriod" value="7" checked><span>7일</span></label>
+                        <label><input type="radio" name="statsPeriod" value="30"><span>30일</span></label>
+                        <label><input type="radio" name="statsPeriod" value="90"><span>90일</span></label>
+                    </div>
+                </div>
+
+                <ul class="kpi-list" id="statsKpis"></ul>
+
+                <!-- 서버 모드에서 고른 기간에 조회가 0번일 때: 어떻게 세는지 알려 줌 -->
+                <div class="box" id="statsZero" hidden>
+                    <h2>아직 이 기간에 명함이 열린 기록이 없어요</h2>
+                    <p class="box-desc">명함 주소나 QR을 나눠 주면 여기에 숫자가 쌓여요. 이렇게 세요.</p>
+                    <ul class="tip-list">
+                        <li><i class="fa-solid fa-qrcode" aria-hidden="true"></i><span><strong>QR 스캔·링크·검색·AI</strong>로 명함 페이지가 열릴 때마다 한 번씩 세고, 어디서 왔는지도 나눠 세요.</span></li>
+                        <li><i class="fa-solid fa-user-slash" aria-hidden="true"></i><span><strong>내가 내 명함을 연 것</strong>(로그인한 브라우저)과 <strong>검색 로봇</strong>은 세지 않아요.</span></li>
+                        <li><i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i><span>같은 사람이 <strong>30분 안에 다시 열면</strong> 한 번만 세요.</span></li>
+                    </ul>
+                    <div class="btn-row">
+                        <a class="btn btn-ghost" href="#qr"><i class="fa-solid fa-qrcode" aria-hidden="true"></i> QR 공유하러 가기</a>
+                    </div>
+                </div>
+
+                <div class="box">
+                    <div class="box-head">
+                        <h2>조회수 추이</h2>
+                        <span class="box-sub" id="statsChartSub"></span>
+                    </div>
+                    <figure class="chart" id="statsChart">
+                        <div class="chart-plot" tabindex="0" role="img"></div>
+                        <p class="chart-live sr-only" aria-live="polite"></p>
+                        <div class="chart-foot">
+                            <p class="chart-hint"><span class="hint-mouse">막대에 마우스를 올리거나, 그래프에서 ←→ 키를 눌러 값을 봐요.</span><span class="hint-touch">막대를 누르면 날짜별 값을 볼 수 있어요.</span></p>
+                            <button type="button" class="chart-toggle" aria-expanded="false" aria-controls="statsChartTable">표로 보기</button>
+                        </div>
+                        <div class="table-wrap" id="statsChartTable" tabindex="0" role="region" aria-label="날짜별 조회수 표" hidden>
+                            <table class="data-table chart-table"></table>
+                        </div>
+                    </figure>
+                </div>
+
+                <div class="dash-grid even">
+                    <div class="box">
+                        <div class="box-head">
+                            <h2>유입 경로</h2>
+                            <span class="box-sub">명함을 어떻게 열었나요</span>
+                        </div>
+                        <ul class="rank-list" id="statsSources"></ul>
+                    </div>
+                    <div class="box">
+                        <div class="box-head">
+                            <h2>많이 누른 버튼</h2>
+                            <span class="box-sub">명함을 연 뒤에 한 일</span>
+                        </div>
+                        <ul class="rank-list" id="statsActions"></ul>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===== 개인정보 ===== -->
+        <section data-page="privacy" hidden>
+            <h1 tabindex="-1">개인정보</h1>
+            <p class="desc">어떤 정보를 보여 줄지, 검색에 노출할지 직접 정해요.</p>
+
+            <div class="stack">
+                <div class="box empty" data-empty hidden>
+                    <i class="fa-solid fa-shield-halved empty-icon" aria-hidden="true"></i>
+                    <h2>먼저 명함을 만들어 주세요</h2>
+                    <p>명함을 발행하면 항목마다 공개 여부를 정할 수 있어요.</p>
+                    <button type="button" class="btn" data-new-card>명함 만들기</button>
+                </div>
+
+                <div class="stack" data-has-cards hidden>
+                    <div class="toolbar">
+                        <div class="picker">
+                            <label for="privacyCard">명함</label>
+                            <select id="privacyCard" class="card-select"></select>
+                        </div>
+                    </div>
+
+                    <div class="with-preview">
+                        <div class="stack">
+                            <div class="box">
+                                <h2>항목별 공개 범위</h2>
+                                <p class="box-desc" data-mode="local">끈 항목은 명함 주소 안에서도 빠져서, 주소를 풀어 봐도 보이지 않아요.</p>
+                                <p class="box-desc" data-mode="server">끈 항목은 공개 명함 페이지로 보내지 않아서, 받는 사람은 볼 수 없어요. 주소와 QR은 그대로예요.</p>
+                                <div class="switch-list">
+                                    <label class="switch-row">
+                                        <span class="switch-text"><strong id="pvPhoneName">휴대폰 번호</strong><span class="switch-sub" id="pvPhoneSub" data-hint="showPhone"></span></span>
+                                        <input type="checkbox" class="switch" role="switch" id="pvPhone" data-visibility="showPhone" aria-labelledby="pvPhoneName" aria-describedby="pvPhoneSub">
+                                    </label>
+                                    <label class="switch-row">
+                                        <span class="switch-text"><strong id="pvEmailName">이메일</strong><span class="switch-sub" id="pvEmailSub" data-hint="showEmail"></span></span>
+                                        <input type="checkbox" class="switch" role="switch" id="pvEmail" data-visibility="showEmail" aria-labelledby="pvEmailName" aria-describedby="pvEmailSub">
+                                    </label>
+                                    <label class="switch-row">
+                                        <span class="switch-text"><strong id="pvSnsName">SNS</strong><span class="switch-sub" id="pvSnsSub" data-hint="showSns"></span></span>
+                                        <input type="checkbox" class="switch" role="switch" id="pvSns" data-visibility="showSns" aria-labelledby="pvSnsName" aria-describedby="pvSnsSub">
+                                    </label>
+                                    <label class="switch-row">
+                                        <span class="switch-text"><strong id="pvPortfolioName">포트폴리오</strong><span class="switch-sub" id="pvPortfolioSub" data-hint="showPortfolio"></span></span>
+                                        <input type="checkbox" class="switch" role="switch" id="pvPortfolio" data-visibility="showPortfolio" aria-labelledby="pvPortfolioName" aria-describedby="pvPortfolioSub">
+                                    </label>
+                                </div>
+                                <p class="copy-status" id="privacyStatus" role="status"></p>
+                            </div>
+
+                            <div class="box">
+                                <h2>검색 노출 동의</h2>
+                                <label class="switch-row">
+                                    <span class="switch-text">
+                                        <strong id="privacySearchName">검색 노출</strong>
+                                        <span class="switch-sub" id="privacySearchSub">검색엔진과 AI가 내 명함을 찾을 수 있어요. 켜면 검색 노출에 동의한 것으로 기록하고, 언제든 끌 수 있어요.</span>
+                                    </span>
+                                    <input type="checkbox" class="switch" role="switch" id="privacySearch" aria-labelledby="privacySearchName" aria-describedby="privacySearchSub">
+                                </label>
+                                <p class="copy-status" id="privacySearchStatus" role="status"></p>
+                                <h3 class="sub-title">동의 기록</h3>
+                                <ol class="history" id="consentLog"></ol>
+                            </div>
+                        </div>
+
+                        <div class="side-preview">
+                            <p class="preview-label" data-preview-label>받는 사람 화면</p>
+                            <div class="phone">
+                                <div class="phone-screen" tabindex="0" role="region" aria-label="명함 미리보기 (길면 화살표 키로 스크롤)">
+                                    <article class="mcard" id="privacyPreview"></article>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="box">
+                    <h2>내 데이터</h2>
+                    <p class="box-desc" data-mode="local">이 브라우저에만 저장돼 있고 서버로 보내지 않아요. 통계는 누가 봤는지 모으지 않고 횟수만 세요.</p>
+                    <p class="box-desc" data-mode="server">명함·포트폴리오 파일·기업 명단은 서버에 저장돼요. 통계는 누가 봤는지 모으지 않고 날짜별 횟수만 세요. 자세한 내용은 <a href="policy.html#privacy" target="_blank" rel="noopener">개인정보 처리방침<span class="sr-only"> (새 창)</span></a>에 있어요.</p>
+                    <ul class="data-summary" id="dataSummary"></ul>
+                    <div class="btn-row">
+                        <button type="button" class="btn btn-ghost" id="exportData"><i class="fa-solid fa-download" aria-hidden="true"></i> 내 데이터 내려받기</button>
+                    </div>
+                    <p class="field-help help-gap">명함·기업 명단·동의 기록을 파일(JSON) 하나로 받아요.</p>
+                    <p class="copy-status" id="dataStatus" role="status"></p>
+                    <!-- 위험 구역: 지울 데이터가 하나도 없으면 card_script.js가 숨김 -->
+                    <div class="danger-line" id="deleteAllLine">
+                        <p class="danger-text">모든 데이터를 지우면 되돌릴 수 없어요.<span data-mode="server"> 계정은 남고, 계정까지 지우려면 <a href="#account">계정</a> 메뉴에서 탈퇴해 주세요.</span></p>
+                        <button type="button" class="btn btn-danger-soft" id="deleteAll"><i class="fa-solid fa-trash-can" aria-hidden="true"></i> 모든 데이터 지우기</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===== 기업 일괄 등록 ===== -->
+        <section data-page="company" hidden>
+            <h1 tabindex="-1">기업 일괄 등록</h1>
+            <p class="desc">회사 템플릿을 만들고 직원 명단을 올리면 직원별 명함이 한 번에 만들어져요. <a class="desc-link" href="policy.html#terms-company" target="_blank" rel="noopener">기업 이용 조건 보기<span class="sr-only"> (새 창)</span></a></p>
+
+            <!-- 단계 표시 (휴대폰에서는 지금 단계만 이름을 보여 줌: .step-label) -->
+            <ol class="steps company-steps">
+                <li data-cstep="1"><span class="step-num">1</span> <span class="step-label">회사 템플릿</span></li>
+                <li data-cstep="2"><span class="step-num">2</span> <span class="step-label">명단 올리기</span></li>
+                <li data-cstep="3"><span class="step-num">3</span> <span class="step-label">명단 확인</span></li>
+                <li data-cstep="4"><span class="step-num">4</span> <span class="step-label">만들기·안내</span></li>
+            </ol>
+
+            <div class="box">
+                <!-- 1단계: 회사 템플릿 -->
+                <form class="step-panel" data-cpanel="1" id="coForm" novalidate>
+                    <h2 class="panel-title" tabindex="-1">회사 템플릿을 만들어 주세요</h2>
+
+                    <div class="field-row">
+                        <div class="field">
+                            <label for="coName">회사 이름 <span class="req" aria-hidden="true">*</span></label>
+                            <input type="text" id="coName" maxlength="20" required placeholder="예: 하늘스튜디오" aria-describedby="coNameError">
+                            <p class="field-error" id="coNameError"></p>
+                        </div>
+                        <div class="field">
+                            <label for="coIntro">회사 소개 한 줄</label>
+                            <input type="text" id="coIntro" maxlength="40" placeholder="예: 서울 기반 브랜딩 스튜디오, 설립 10년" aria-describedby="coIntroHelp">
+                            <p class="field-help" id="coIntroHelp">직원 명함에 회사 소개로 따로 보여요. (직원 한 줄 소개 자리에는 넣지 않아요)</p>
+                        </div>
+                    </div>
+
+                    <fieldset class="field">
+                        <legend id="coTemplateTitle">명함 디자인</legend>
+                        <div class="template-list" role="radiogroup" aria-labelledby="coTemplateTitle">
+                            <label class="template-option">
+                                <input type="radio" name="coTemplate" value="basic" checked>
+                                <span class="template-thumb" aria-hidden="true"></span>
+                                <span class="template-check" aria-hidden="true"><i class="fa-solid fa-check"></i></span>
+                                <span class="template-name">기본</span>
+                                <span class="template-desc">파란 커버에 가운데 정렬</span>
+                            </label>
+                            <label class="template-option">
+                                <input type="radio" name="coTemplate" value="minimal">
+                                <span class="template-thumb" aria-hidden="true"></span>
+                                <span class="template-check" aria-hidden="true"><i class="fa-solid fa-check"></i></span>
+                                <span class="template-name">미니멀</span>
+                                <span class="template-desc">왼쪽 정렬과 가는 선</span>
+                            </label>
+                            <label class="template-option">
+                                <input type="radio" name="coTemplate" value="dark">
+                                <span class="template-thumb" aria-hidden="true"></span>
+                                <span class="template-check" aria-hidden="true"><i class="fa-solid fa-check"></i></span>
+                                <span class="template-name">다크</span>
+                                <span class="template-desc">어두운 배경에 파란 포인트</span>
+                            </label>
+                            <label class="template-option">
+                                <input type="radio" name="coTemplate" value="soft">
+                                <span class="template-thumb" aria-hidden="true"></span>
+                                <span class="template-check" aria-hidden="true"><i class="fa-solid fa-check"></i></span>
+                                <span class="template-name">소프트</span>
+                                <span class="template-desc">연파랑 배경과 둥근 버튼</span>
+                            </label>
+                            <label class="template-option">
+                                <input type="radio" name="coTemplate" value="gradient">
+                                <span class="template-thumb" aria-hidden="true"></span>
+                                <span class="template-check" aria-hidden="true"><i class="fa-solid fa-check"></i></span>
+                                <span class="template-name">그라데이션</span>
+                                <span class="template-desc">파랑·보라로 번지는 둥근 띠</span>
+                            </label>
+                            <label class="template-option">
+                                <input type="radio" name="coTemplate" value="classic">
+                                <span class="template-thumb" aria-hidden="true"></span>
+                                <span class="template-check" aria-hidden="true"><i class="fa-solid fa-check"></i></span>
+                                <span class="template-name">클래식</span>
+                                <span class="template-desc">아이보리 종이와 명조체</span>
+                            </label>
+                            <label class="template-option">
+                                <input type="radio" name="coTemplate" value="bold">
+                                <span class="template-thumb" aria-hidden="true"></span>
+                                <span class="template-check" aria-hidden="true"><i class="fa-solid fa-check"></i></span>
+                                <span class="template-name">볼드</span>
+                                <span class="template-desc">진한 파랑 바탕에 큰 이름</span>
+                            </label>
+                            <label class="template-option">
+                                <input type="radio" name="coTemplate" value="forest">
+                                <span class="template-thumb" aria-hidden="true"></span>
+                                <span class="template-check" aria-hidden="true"><i class="fa-solid fa-check"></i></span>
+                                <span class="template-name">포레스트</span>
+                                <span class="template-desc">초록 포인트와 가로 프로필</span>
+                            </label>
+                        </div>
+                    </fieldset>
+
+                    <!-- 잠글 항목: 직원이 직접 고치는 화면(직원 계정)이 생기면 다시 보여 줄 설정이라 지금은 숨김 (값은 그대로 저장) -->
+                    <fieldset class="field" hidden>
+                        <legend>직원이 바꿀 수 없게 잠글 항목</legend>
+                        <div class="lock-list">
+                            <label class="check"><input type="checkbox" name="coLock" value="company" checked><span><strong>회사 이름</strong>모든 직원 명함에 같은 이름이 들어가요.</span></label>
+                            <label class="check"><input type="checkbox" name="coLock" value="template" checked><span><strong>명함 디자인</strong>회사가 고른 템플릿만 써요.</span></label>
+                            <label class="check"><input type="checkbox" name="coLock" value="intro"><span><strong>회사 소개</strong>직원이 한 줄 소개를 바꿀 수 없어요.</span></label>
+                        </div>
+                    </fieldset>
+
+                    <!-- 직원은 검색 노출에 직접 동의하지 않았으므로 기본은 꺼짐 -->
+                    <fieldset class="field">
+                        <legend>검색 노출</legend>
+                        <label class="check"><input type="checkbox" id="coSearchable" aria-labelledby="coSearchableName" aria-describedby="coSearchableSub"><span><strong id="coSearchableName">직원 명함을 검색에 노출</strong><span id="coSearchableSub">직원에게 동의를 받은 경우에만 켜 주세요. 꺼 두면 검색엔진이 직원 명함을 검색 결과에 올리지 않아요.</span></span></label>
+                    </fieldset>
+
+                    <div class="step-buttons">
+                        <button type="submit" class="btn">다음</button>
+                    </div>
+                </form>
+
+                <!-- 2단계: 명단 올리기 + 열 맞추기 -->
+                <div class="step-panel" data-cpanel="2" hidden>
+                    <div class="panel-head">
+                        <h2 class="panel-title" tabindex="-1">직원 명단을 올려 주세요</h2>
+                        <p class="panel-desc">첫 줄에 열 이름(이름, 직함, 부서, 휴대폰, 이메일)이 있는 CSV 파일이면 돼요.</p>
+                    </div>
+
+                    <div class="dropzone" id="coDrop">
+                        <i class="fa-solid fa-file-csv dropzone-icon" aria-hidden="true"></i>
+                        <p class="dropzone-text">CSV 파일을 끌어다 놓거나</p>
+                        <button type="button" class="btn btn-ghost" id="coPick" aria-describedby="coFileHelp">CSV 파일 고르기</button>
+                        <input type="file" id="coFile" accept=".csv,text/csv" hidden>
+                        <p class="field-help" id="coFileHelp">엑셀 파일은 ‘다른 이름으로 저장 → CSV’로 바꿔서 올려 주세요.</p>
+                    </div>
+                    <p class="field-error" id="coFileError" role="alert"></p>
+
+                    <div class="btn-row">
+                        <button type="button" class="btn btn-ghost" id="coSample"><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i> 예시 명단으로 해 보기</button>
+                        <button type="button" class="btn btn-ghost" id="coSampleDownload"><i class="fa-solid fa-download" aria-hidden="true"></i> 예시 CSV 내려받기</button>
+                        <button type="button" class="btn btn-ghost" id="coReuse" hidden>지난 명단 그대로 쓰기</button>
+                    </div>
+
+                    <!-- 열 맞추기: 파일을 읽은 뒤에 보인다 (열 이름을 보고 자동으로 골라 둠) -->
+                    <div class="mapping" id="coMapping" hidden>
+                        <h3 class="sub-title">어떤 열이 무엇인지 확인해 주세요</h3>
+                        <p class="box-desc" id="coMapInfo" role="status"></p>
+                        <div class="map-grid">
+                            <div class="field">
+                                <label for="coMap-name">이름 <span class="req" aria-hidden="true">*</span></label>
+                                <select id="coMap-name" class="select" required aria-describedby="coMap-nameError"></select>
+                                <p class="field-error" id="coMap-nameError"></p>
+                            </div>
+                            <div class="field">
+                                <label for="coMap-title">직함</label>
+                                <select id="coMap-title" class="select"></select>
+                            </div>
+                            <div class="field">
+                                <label for="coMap-dept">부서</label>
+                                <select id="coMap-dept" class="select"></select>
+                            </div>
+                            <div class="field">
+                                <label for="coMap-phone">휴대폰</label>
+                                <select id="coMap-phone" class="select"></select>
+                            </div>
+                            <div class="field">
+                                <label for="coMap-email">이메일</label>
+                                <select id="coMap-email" class="select"></select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="step-buttons">
+                        <button type="button" class="btn btn-ghost" data-cgo="1">이전</button>
+                        <button type="button" class="btn" id="coCheck" disabled>명단 확인하기</button>
+                    </div>
+                </div>
+
+                <!-- 3단계: 명단 확인 (문제가 있는 줄은 색·아이콘·글자로 표시, 휴대폰에서는 줄마다 카드로 쌓음) -->
+                <div class="step-panel" data-cpanel="3" hidden>
+                    <div class="panel-head">
+                        <h2 class="panel-title" tabindex="-1">명단을 확인해 주세요</h2>
+                        <p class="panel-desc">오류나 중복이 있는 직원은 빼고 만들어요. 명단을 고쳐 다시 올려도 돼요.</p>
+                    </div>
+                    <ul class="result-chips" id="coSummary"></ul>
+                    <div class="notice" id="coDiff" hidden></div>
+                    <div class="table-wrap" tabindex="0" role="region" aria-labelledby="coCheckCaption">
+                        <!-- role 값들: 휴대폰에서 칸 모양(display)을 바꿔도 화면 낭독기가 표로 읽게 -->
+                        <table class="data-table stack-table" role="table">
+                            <caption id="coCheckCaption">직원 명단 확인 결과</caption>
+                            <thead role="rowgroup">
+                                <tr role="row">
+                                    <th scope="col" role="columnheader">이름</th>
+                                    <th scope="col" role="columnheader">상태</th>
+                                    <th scope="col" role="columnheader">직함</th>
+                                    <th scope="col" role="columnheader">부서</th>
+                                    <th scope="col" role="columnheader">휴대폰</th>
+                                    <th scope="col" role="columnheader">이메일</th>
+                                    <th scope="col" role="columnheader">줄</th>
+                                </tr>
+                            </thead>
+                            <tbody id="coCheckBody" role="rowgroup"></tbody>
+                        </table>
+                    </div>
+                    <!-- 서버 모드에서 만들기에 실패했을 때 이유 -->
+                    <p class="form-error" id="coGenerateError" role="alert"></p>
+                    <div class="step-buttons">
+                        <button type="button" class="btn btn-ghost" data-cgo="2">다시 올리기</button>
+                        <button type="button" class="btn" id="coGenerate">명함 만들기</button>
+                    </div>
+                </div>
+
+                <!-- 4단계: 만든 결과 + 직원 안내 + 운영 -->
+                <div class="step-panel company-done" data-cpanel="4" hidden>
+                    <div class="panel-head">
+                        <i class="fa-solid fa-id-card done-icon" aria-hidden="true"></i>
+                        <h2 class="panel-title" tabindex="-1" id="coDoneTitle">직원 명함</h2>
+                        <p class="panel-desc" id="coDoneDesc"></p>
+                    </div>
+
+                    <ul class="kpi-list small" id="coKpis"></ul>
+
+                    <div class="dash-grid">
+                        <div>
+                            <h3 class="sub-title" id="coTableTitle">직원별 명함</h3>
+                            <div class="table-wrap" tabindex="0" role="region" aria-labelledby="coTableTitle">
+                                <table class="data-table stack-table" role="table">
+                                    <caption class="sr-only">직원별 명함 주소와 안내</caption>
+                                    <thead role="rowgroup">
+                                        <tr role="row">
+                                            <th scope="col" role="columnheader">이름</th>
+                                            <th scope="col" role="columnheader">부서·직함</th>
+                                            <th scope="col" role="columnheader">명함</th>
+                                            <th scope="col" role="columnheader">QR</th>
+                                            <th scope="col" role="columnheader">안내</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="coEmployees" role="rowgroup"></tbody>
+                                </table>
+                            </div>
+                            <p class="copy-status" id="coStatus" role="status"></p>
+                        </div>
+                        <div>
+                            <h3 class="sub-title">부서별 인원</h3>
+                            <ul class="rank-list" id="coDepts"></ul>
+                        </div>
+                    </div>
+
+                    <div class="field">
+                        <label for="coMessage">직원 안내 문구</label>
+                        <textarea class="text-area" id="coMessage" rows="4" aria-describedby="coMessageHelp"></textarea>
+                        <p class="field-help" id="coMessageHelp">{이름}, {회사}, {주소}는 직원마다 바뀌어 들어가요. 표의 ‘메일’을 누르면 이 문구로 메일 쓰기 창이 열려요.</p>
+                    </div>
+
+                    <div id="coInactiveBox" hidden>
+                        <h3 class="sub-title">더 이상 쓰지 않는 명함</h3>
+                        <ul class="inactive-list" id="coInactive"></ul>
+                        <p class="note" data-mode="local">데모 모드라서 이미 나눠 준 주소는 계속 열려요. 서버를 켜면 빠진 직원의 주소는 ‘사용하지 않는 명함’ 안내로 바뀌어요.</p>
+                        <p class="note" data-mode="server">빠진 직원의 주소와 QR을 열면 ‘더 이상 사용하지 않는 명함’이라는 안내와 회사 이름만 보여요. 연락처는 더 공개하지 않아요.</p>
+                    </div>
+
+                    <div class="step-buttons">
+                        <button type="button" class="btn btn-ghost" data-cgo="1"><i class="fa-solid fa-pen" aria-hidden="true"></i> 템플릿 고치기</button>
+                        <button type="button" class="btn btn-ghost" data-cgo="2"><i class="fa-solid fa-arrows-rotate" aria-hidden="true"></i> 명단 다시 올리기</button>
+                        <button type="button" class="btn" id="coExport"><i class="fa-solid fa-download" aria-hidden="true"></i> 주소 목록 내려받기</button>
+                    </div>
+
+                    <!-- 기업 명함 정리 (되돌릴 수 없음) -->
+                    <div class="danger-line">
+                        <p class="danger-text">더 이상 기업 명함을 쓰지 않으면 정리할 수 있어요. 직원 명함 주소는 ‘사용하지 않는 명함’ 안내로 바뀌어요.</p>
+                        <button type="button" class="btn btn-danger-soft" id="coRemove"><i class="fa-solid fa-trash-can" aria-hidden="true"></i> 기업 명함 모두 정리하기</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===== 계정 ===== -->
+        <section data-page="account" hidden>
+            <h1 tabindex="-1">계정</h1>
+            <p class="desc" data-mode="server">이름과 비밀번호를 바꾸고, 내 데이터를 내려받거나 탈퇴할 수 있어요.</p>
+
+            <!-- 데모 모드: 계정이 없으므로 이름과 로그아웃만 (누를 수 없는 가짜 버튼은 두지 않음) -->
+            <div class="stack" data-mode="local">
+                <div class="box">
+                    <h2>데모 계정</h2>
+                    <div class="btn-row">
+                        <button type="button" class="btn btn-ghost" data-logout><i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i> 로그아웃</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 서버 모드 -->
+            <div class="stack" data-mode="server">
+                <!-- 프로필: 이름 바꾸기, 이메일, 가입일 -->
+                <form class="box" id="profileForm" novalidate>
+                    <h2>프로필</h2>
+                    <div class="profile-head">
+                        <span class="user-avatar avatar-lg" id="acAvatar" aria-hidden="true"></span>
+                        <div class="profile-text">
+                            <p class="profile-name" id="acDisplayName"></p>
+                            <p class="profile-email" id="acDisplayEmail"></p>
+                        </div>
+                    </div>
+                    <div class="field">
+                        <label for="acName">이름 <span class="req" aria-hidden="true">*</span></label>
+                        <div class="inline-row">
+                            <input type="text" id="acName" maxlength="20" autocomplete="name" required aria-describedby="acNameHelp acNameError">
+                            <button type="submit" class="btn btn-ghost" id="acNameSave" disabled>저장</button>
+                        </div>
+                        <p class="field-help" id="acNameHelp">계정 이름이에요. 명함에 쓰는 이름은 명함 제작에서 따로 정해요. (20자까지)</p>
+                        <p class="field-error" id="acNameError"></p>
+                    </div>
+                    <dl class="info-list">
+                        <div class="info-row">
+                            <dt>이메일</dt>
+                            <dd><span id="acEmail"></span> <button type="button" class="link-btn" id="acEmailChange" hidden>이메일 바꾸기</button></dd>
+                        </div>
+                        <div class="info-row">
+                            <dt>가입일</dt>
+                            <dd id="acCreated"></dd>
+                        </div>
+                    </dl>
+                    <p class="copy-status" id="profileStatus" role="status"></p>
+                </form>
+
+                <!-- 선택 동의: 소식 받기 (서버가 지원할 때만 card_script.js가 보여 줌) -->
+                <div class="box" id="marketingBox" hidden>
+                    <h2>소식 받기</h2>
+                    <label class="switch-row">
+                        <span class="switch-text">
+                            <strong id="acMarketingName">새 기능·이벤트 소식을 이메일로 받을래요</strong>
+                            <span class="switch-sub" id="acMarketingSub">언제든 끌 수 있어요. 꺼도 서비스는 그대로 쓸 수 있어요.</span>
+                        </span>
+                        <input type="checkbox" class="switch" role="switch" id="acMarketing" aria-labelledby="acMarketingName" aria-describedby="acMarketingSub">
+                    </label>
+                    <p class="copy-status" id="marketingStatus" role="status"></p>
+                </div>
+
+                <!-- 비밀번호 바꾸기 -->
+                <form class="box" id="passwordForm" novalidate>
+                    <h2>비밀번호 바꾸기</h2>
+                    <!-- 비밀번호 관리자가 어느 계정의 비밀번호인지 알 수 있게 (화면에는 안 보임) -->
+                    <input type="email" id="pwUser" autocomplete="username" data-username hidden>
+                    <div class="field">
+                        <label for="pwCurrent">지금 비밀번호</label>
+                        <input type="password" id="pwCurrent" maxlength="64" autocomplete="current-password" aria-describedby="pwCurrentError">
+                        <p class="field-error" id="pwCurrentError"></p>
+                    </div>
+                    <div class="field-row">
+                        <div class="field">
+                            <label for="pwNew">새 비밀번호</label>
+                            <input type="password" id="pwNew" maxlength="64" autocomplete="new-password" aria-describedby="pwRules pwNewError">
+                            <p class="field-error" id="pwNewError"></p>
+                        </div>
+                        <div class="field">
+                            <label for="pwConfirm">새 비밀번호 확인</label>
+                            <input type="password" id="pwConfirm" maxlength="64" autocomplete="new-password" aria-describedby="pwConfirmError">
+                            <p class="field-error" id="pwConfirmError"></p>
+                        </div>
+                    </div>
+                    <p class="field-help" id="pwRules">영문과 숫자를 섞어 8자 이상(64자까지)으로 만들어 주세요. 바꾸면 이 브라우저만 로그인이 유지되고 다른 기기에서는 로그아웃돼요.</p>
+                    <label class="check-inline"><input type="checkbox" id="pwShow"> 비밀번호 보기</label>
+                    <p class="form-error" id="passwordFormError" role="alert"></p>
+                    <div class="step-buttons">
+                        <button type="submit" class="btn" id="pwSave">비밀번호 바꾸기</button>
+                    </div>
+                    <p class="copy-status" id="passwordStatus" role="status"></p>
+                </form>
+
+                <!-- 내 데이터 내려받기 · 로그아웃 -->
+                <div class="box">
+                    <h2>내 데이터</h2>
+                    <p class="box-desc">계정, 명함, 기업 명단, 통계, 파일 목록을 파일(JSON) 하나로 받을 수 있어요. <a href="policy.html#privacy-rights" target="_blank" rel="noopener">내 정보에 관한 권리<span class="sr-only"> (새 창)</span></a></p>
+                    <div class="btn-row">
+                        <button type="button" class="btn btn-ghost" id="acExport"><i class="fa-solid fa-download" aria-hidden="true"></i> 내 데이터 내려받기</button>
+                    </div>
+                    <p class="copy-status" id="acExportStatus" role="status"></p>
+                </div>
+
+                <!-- 로그아웃 (이 브라우저의 로그인만 끝냄) -->
+                <div class="box logout-box">
+                    <div>
+                        <h2>로그아웃</h2>
+                        <p class="box-desc">여럿이 함께 쓰는 기기라면 다 쓴 뒤 로그아웃해 주세요.</p>
+                    </div>
+                    <button type="button" class="btn btn-ghost" data-logout><i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i> 로그아웃</button>
+                </div>
+
+                <!-- 위험 구역: 회원 탈퇴 (창에서 비밀번호를 한 번 더 확인) -->
+                <div class="box danger-zone">
+                    <h2><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> 회원 탈퇴</h2>
+                    <p class="box-desc">탈퇴하면 명함, 포트폴리오 파일, 통계, 기업 직원 명함이 모두 지워지고 나눠 준 주소와 QR도 더 이상 열리지 않아요. 되돌릴 수 없어요.</p>
+                    <div class="btn-row">
+                        <button type="button" class="btn btn-danger-soft" id="acDelete">회원 탈퇴</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- 화면 아래에 잠깐 뜨는 알림: 인터넷 끊김 · 저장 상태 (card_script.js) -->
+    <div class="status-dock">
+        <div class="dock-item" id="offlineBar" hidden>
+            <i class="fa-solid fa-wifi dock-icon" aria-hidden="true"></i>
+            <p class="dock-text" id="offlineText" role="status"></p>
+        </div>
+        <div class="dock-item" id="noteBar" hidden>
+            <p class="dock-text" id="noteText" role="status"></p>
+        </div>
+        <div class="dock-item" id="saveBar" data-state="" hidden>
+            <span class="dock-state" id="saveIcon" aria-hidden="true"></span>
+            <p class="dock-text" id="saveText" aria-live="polite"></p>
+            <button type="button" class="dock-btn" id="saveRetry" hidden>다시 시도</button>
+        </div>
+    </div>
+    <!-- 통계를 새로 고쳤다고 화면 낭독기에만 알려 주는 곳 -->
+    <p class="sr-only" id="statsLive" role="status"></p>
+
+    <!-- 전체 메뉴 창 (휴대폰): 메뉴 바(.menu)의 링크를 card_script.js가 묶음별로 그대로 옮겨 넣음
+         (메뉴를 더할 때는 .menu에만 넣으면 여기에도 자동으로 생김) -->
+    <dialog class="menu-sheet" id="menuSheet" aria-labelledby="menuSheetTitle">
+        <div class="sheet-head">
+            <h2 id="menuSheetTitle">전체 메뉴</h2>
+            <button type="button" class="sheet-close" id="menuSheetClose" aria-label="닫기"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+        </div>
+        <nav class="sheet-nav" id="menuSheetNav" aria-label="전체 메뉴"></nav>
+        <div class="sheet-foot">
+            <a href="#account" class="user-chip">
+                <span class="user-avatar" data-user-avatar aria-hidden="true"></span>
+                <span class="user-text">
+                    <span class="user-name" data-user-name></span>
+                    <span class="user-email" data-user-email></span>
+                </span>
+            </a>
+            <button type="button" class="btn btn-ghost btn-sm" data-logout><i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i> 로그아웃</button>
+        </div>
+    </dialog>
+
+    <!-- 알림 창: 확인 버튼 하나 (다른 기기에서 먼저 고친 명함 등, card_script.js의 showInfo) -->
+    <dialog class="confirm-dialog" id="infoDialog" aria-labelledby="infoTitle" aria-describedby="infoDesc infoList">
+        <form method="dialog">
+            <h2 id="infoTitle"></h2>
+            <p id="infoDesc"></p>
+            <ul class="info-list" id="infoList" hidden></ul>
+            <div class="btn-row">
+                <button type="submit" class="btn" id="infoOk">확인</button>
+            </div>
+        </form>
+    </dialog>
+
+    <!-- 확인 창: 지우기처럼 되돌릴 수 없는 일 전에 묻는다 (card_script.js의 askConfirm)
+         서버 모드에서는 '지우기'를 누르면 서버가 끝낼 때까지 창이 열려 있고, 실패하면 창 안에 이유가 나온다 -->
+    <dialog class="confirm-dialog" id="confirmDialog" aria-labelledby="confirmTitle" aria-describedby="confirmDesc">
+        <form method="dialog">
+            <h2 id="confirmTitle"></h2>
+            <p id="confirmDesc"></p>
+            <p class="form-error dialog-error" id="confirmError" role="alert"></p>
+            <div class="btn-row">
+                <button type="submit" value="cancel" class="btn btn-ghost" id="confirmCancel">취소</button>
+                <button type="submit" value="ok" class="btn btn-danger" id="confirmOk">지우기</button>
+            </div>
+        </form>
+    </dialog>
+
+    <!-- 회원 탈퇴 창: 비밀번호를 한 번 더 확인 (card_script.js의 계정 부분) -->
+    <dialog class="confirm-dialog" id="deleteAccountDialog" aria-labelledby="daTitle" aria-describedby="daDesc">
+        <form id="deleteAccountForm" novalidate>
+            <input type="email" autocomplete="username" data-username hidden>
+            <h2 id="daTitle">정말 탈퇴할까요?</h2>
+            <p id="daDesc">탈퇴하면 아래 정보가 모두 지워지고 되돌릴 수 없어요.</p>
+            <ul class="danger-list" id="daList"></ul>
+            <div class="field dialog-field">
+                <label for="daPassword">비밀번호 확인</label>
+                <input type="password" id="daPassword" maxlength="64" autocomplete="current-password" aria-describedby="daPasswordError">
+                <p class="field-error" id="daPasswordError"></p>
+            </div>
+            <p class="form-error dialog-error" id="daError" role="alert"></p>
+            <div class="btn-row">
+                <button type="button" class="btn btn-ghost" id="daCancel">취소</button>
+                <button type="submit" class="btn btn-danger" id="daSubmit">탈퇴하기</button>
+            </div>
+        </form>
+    </dialog>
+
+    <!-- 이메일 바꾸기 창 (서버가 지원할 때만 '이메일 바꾸기' 버튼이 보임) -->
+    <dialog class="confirm-dialog" id="emailDialog" aria-labelledby="emTitle" aria-describedby="emDesc">
+        <form id="emailForm" novalidate>
+            <input type="email" autocomplete="username" data-username hidden>
+            <h2 id="emTitle">이메일 바꾸기</h2>
+            <p id="emDesc">다음부터는 새 이메일로 로그인해요. 바꾸면 다른 기기에서는 로그아웃돼요. 본인 확인을 위해 비밀번호를 입력해 주세요.</p>
+            <div class="field dialog-field">
+                <label for="emNew">새 이메일</label>
+                <input type="email" id="emNew" maxlength="100" autocomplete="email" aria-describedby="emNewError">
+                <p class="field-error" id="emNewError"></p>
+            </div>
+            <div class="field dialog-field">
+                <label for="emPassword">비밀번호</label>
+                <input type="password" id="emPassword" maxlength="64" autocomplete="current-password" aria-describedby="emPasswordError">
+                <p class="field-error" id="emPasswordError"></p>
+            </div>
+            <p class="form-error dialog-error" id="emError" role="alert"></p>
+            <div class="btn-row">
+                <button type="button" class="btn btn-ghost" id="emCancel">취소</button>
+                <button type="submit" class="btn" id="emSubmit">바꾸기</button>
+            </div>
+        </form>
+    </dialog>
+
+    <!-- 로그인이 만료됐을 때 (서버가 401로 답함) -->
+    <dialog class="confirm-dialog" id="expiredDialog" aria-labelledby="expiredTitle" aria-describedby="expiredDesc">
+        <h2 id="expiredTitle">로그인이 만료됐어요</h2>
+        <p id="expiredDesc">보안을 위해 로그아웃됐어요. 다시 로그인하면 지금 보던 화면으로 돌아와요.</p>
+        <!-- '이 탭에 남은 변경 지우기'를 누른 결과 (role="status": 화면 낭독기가 읽어 줌) -->
+        <p class="dialog-status" id="expiredStatus" role="status"></p>
+        <div class="btn-row">
+            <!-- 같이 쓰는 컴퓨터라면 다시 로그인하지 않고 떠나기 전에 지울 수 있게 (이 탭에 보관한 내용이 있을 때만 보임) -->
+            <button type="button" class="btn btn-ghost" id="expiredClear" hidden>이 탭에 남은 변경 지우기</button>
+            <button type="button" class="btn" id="expiredLogin">다시 로그인하기</button>
+        </div>
+    </dialog>
+
+    <!-- 포트폴리오 자료 제목 바꾸기 창 (card_script.js의 openTitleDialog) -->
+    <!-- 취소는 type="button"이라서, 입력칸에서 Enter를 누르면 저장 버튼이 눌린다 -->
+    <dialog class="confirm-dialog" id="titleDialog" aria-labelledby="titleDialogTitle" aria-describedby="titleDialogDesc">
+        <form method="dialog">
+            <h2 id="titleDialogTitle">자료 제목 바꾸기</h2>
+            <p id="titleDialogDesc"></p>
+            <div class="field dialog-field">
+                <label for="workTitle">제목</label>
+                <input type="text" id="workTitle" maxlength="40" autocomplete="off" aria-describedby="workTitleHelp">
+                <p class="field-help" id="workTitleHelp"></p>
+            </div>
+            <div class="btn-row">
+                <button type="button" class="btn btn-ghost" id="titleCancel">취소</button>
+                <button type="submit" value="ok" class="btn">저장</button>
+            </div>
+        </form>
+    </dialog>
+
+    <!-- 포트폴리오 파일 미리보기 창 (template_script.js의 showFileDialog) -->
+    <dialog class="file-dialog" id="fileDialog" aria-labelledby="fileDialogTitle">
+        <div class="file-dialog-head">
+            <h2 class="file-dialog-title" id="fileDialogTitle"></h2>
+            <form method="dialog">
+                <button type="submit" class="file-dialog-close" aria-label="닫기"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+            </form>
+        </div>
+        <div class="file-dialog-body"></div>
+        <div class="file-dialog-foot">
+            <a class="file-dialog-download"><i class="fa-solid fa-download" aria-hidden="true"></i> 받기</a>
+        </div>
+    </dialog>
+
+    <!-- 불러오는 순서: 서버 연결 도우미 → QR 라이브러리 → 명함 그리기 공용 코드 → 이 페이지 코드 -->
+    <!-- 서버 연결 도우미: 서버 모드인지 알아보고, 로그인·저장·통계 요청을 보냄 (API) -->
+    <script src="api_script.js"></script>
+    <!-- QR 코드를 그리는 라이브러리 (qrcode-generator 1.4.4, MIT) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js" integrity="sha512-ZDSPMa/JM1D+7kdg2x3BsruQ6T/JpJo3jWDWkCZsP+5yVyp1KfESqLI+7RqB5k24F7p2cV7i2YHh/890y6P6Sw==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+    <script src="template_script.js"></script>
+    <script src="card_script.js"></script>
+</body>
+</html>

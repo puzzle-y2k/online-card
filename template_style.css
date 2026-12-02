@@ -1,0 +1,861 @@
+/* ===== 명함 템플릿 =====
+   명함 HTML(.mcard와 그 안의 .mcard-* 요소)은 template_script.js의 renderCard가 만들고,
+   템플릿은 .mcard에 붙는 tpl-이름 클래스로 색과 배치만 바꾼다.
+   명함을 보여 주는 페이지(card.html, view.html)가 함께 쓴다. */
+
+.mcard,
+.mcard * {
+  box-sizing: border-box;   /* width 안에 padding과 border까지 포함해서 계산 */
+}
+
+/* ----- 공통 구조 (= 1. 기본 템플릿: 파란 커버에 가운데 정렬) ----- */
+.mcard {
+  --c-bg: #FFFFFF;          /* 명함 배경 */
+  --c-text: #191F28;        /* 진한 글자 (이름, 버튼) */
+  --c-sub: #4E5968;         /* 흐린 글자 (직함·회사, 날짜) */
+  --c-accent: #0064FF;      /* 강조색 (커버, 아이콘, 저장 버튼) */
+  --c-on-accent: #FFFFFF;   /* 강조색 위의 글자 */
+  --c-avatar: #E8F0FF;      /* 프로필 동그라미 배경 */
+  --c-chip: #F2F4F6;        /* SNS 로고 동그라미 배경 */
+  --c-line: #E5E8EB;        /* 테두리 */
+  --c-sample: #6B7684;      /* 만들기 미리보기의 예시 글자 (흰 배경 대비 4.62:1) */
+
+  width: 320px;             /* 휴대폰 화면 너비 기준 */
+  padding: 0 20px 28px;     /* 좌우·아래 여백 (위는 커버가 채움) */
+  background-color: var(--c-bg);
+  color: var(--c-text);
+  text-align: center;       /* 가운데 정렬 */
+  font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  word-break: keep-all;     /* 한글은 낱말 중간에서 줄을 바꾸지 않음 */
+  overflow-wrap: break-word; /* 그래도 넘치는 긴 글자는 줄을 바꿈 */
+}
+
+.mcard-cover {
+  height: 96px;                      /* 커버 높이 */
+  margin: 0 -20px;                   /* 명함 좌우 여백을 넘어 끝까지 채움 */
+  background-color: var(--c-accent); /* 파란 커버 */
+}
+
+.mcard-avatar {
+  position: relative;                /* 프로필 사진을 첫 글자 위에 겹치는 기준 */
+  overflow: hidden;                  /* 사진을 동그라미(템플릿에 따라 둥근 네모) 모양으로 자름 */
+  display: flex;
+  align-items: center;
+  justify-content: center;           /* 글자를 정가운데에 */
+  width: 88px;
+  height: 88px;
+  margin: -44px auto 0;              /* 절반을 커버 위로 올려 겹치게 */
+  border: 4px solid var(--c-bg);     /* 배경색 테두리로 커버와 떼어 보이게 */
+  border-radius: 50%;                /* 동그랗게 */
+  background-color: var(--c-avatar);
+  color: var(--c-accent);
+  font-size: 34px;
+  font-weight: 800;
+}
+
+.mcard-photo {                       /* 프로필 사진: 첫 글자를 덮음 (못 불러오면 img를 지워서 첫 글자가 보임) */
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;                 /* 비율을 지키며 꽉 채움 */
+  color: transparent;                /* 불러오는 동안 대체 텍스트 글자가 비치지 않게 */
+}
+
+.mcard-name {
+  margin: 14px 0 4px;
+  font-size: 24px;
+  font-weight: 800;                  /* 이름은 가장 굵게 */
+}
+
+.mcard-role {
+  margin: 0;
+  font-size: 14px;
+  color: var(--c-sub);               /* 직함·회사는 흐린 글자 */
+}
+
+.mcard-intro {
+  margin: 10px 0 0;
+  font-size: 14px;
+}
+
+.mcard-company {                     /* 기업 직원 명함의 회사 소개 줄 (직원 본인 소개와 구분되게 회사 아이콘) */
+  margin: 8px 0 0;
+  font-size: 13px;
+  color: var(--c-sub);
+}
+
+.mcard-company i {
+  margin-right: 2px;
+  color: var(--c-accent);
+}
+
+/* 화면에는 안 보이고 화면 낭독기만 읽는 글자 (예시 표시 '(예시)' 등) */
+.mcard-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.mcard-actions {
+  display: flex;                     /* 전화·문자·이메일 버튼을 가로로 */
+  gap: 8px;
+  margin-top: 22px;
+}
+
+.mcard-action {
+  flex: 1;                           /* 버튼 개수(1~3개)에 맞춰 너비를 똑같이 나눔 */
+  display: flex;
+  flex-direction: column;            /* 아이콘 위, 글자 아래 */
+  align-items: center;
+  gap: 6px;
+  padding: 12px 0;
+  border: 1px solid var(--c-line);
+  border-radius: 12px;
+  color: inherit;                    /* 링크여도 명함 글자색 그대로 */
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;             /* 링크 밑줄 없앰 */
+}
+
+.mcard-action i {
+  font-size: 16px;
+  color: var(--c-accent);            /* 아이콘은 강조색 */
+}
+
+.mcard-save {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;                       /* 한 줄 가득 */
+  margin-top: 10px;
+  padding: 14px;
+  border: none;                      /* button 기본 테두리 없앰 */
+  border-radius: 12px;
+  background-color: var(--c-accent); /* 가장 중요한 버튼이라 강조색으로 채움 */
+  color: var(--c-on-accent);
+  font-family: inherit;              /* button은 글꼴을 물려받지 않아서 지정 */
+  font-size: 15px;
+  font-weight: 700;
+}
+
+button.mcard-save {
+  cursor: pointer;                   /* 공개 페이지에서만 눌리는 버튼 */
+}
+
+.mcard-sns {
+  display: flex;
+  flex-wrap: wrap;                   /* 넘치면 다음 줄로 */
+  justify-content: center;
+  gap: 10px;
+  margin: 20px 0 0;
+  padding: 0;
+  list-style: none;                  /* 목록 점 없앰 */
+}
+
+.mcard-sns-link {                    /* 로고를 담는 동그라미 */
+  display: flex;
+  align-items: center;
+  justify-content: center;           /* 로고를 정가운데 */
+  width: 44px;
+  height: 44px;                      /* 손가락으로 누르기 좋은 크기 */
+  border-radius: 50%;
+  background-color: var(--c-chip);
+}
+
+.mcard-sns-link img {
+  display: block;
+  width: 20px;
+  height: 20px;
+  object-fit: contain;               /* 로고 비율 유지 */
+}
+
+/* 공개 페이지에서 키보드(Tab)로 이동할 때 보이는 테두리 */
+.mcard a:focus-visible,
+.mcard button:focus-visible {
+  outline: 2px solid var(--c-accent);
+  outline-offset: 2px;
+}
+
+/* ----- 2. 미니멀: 커버 없이 왼쪽 정렬, 검정 포인트와 가는 선 ----- */
+.tpl-minimal {
+  --c-accent: #191F28;      /* 강조색을 검정으로 */
+  --c-avatar: #F2F4F6;
+  padding-top: 36px;        /* 커버가 없으니 위 여백 */
+  text-align: left;         /* 왼쪽 정렬 */
+}
+
+.tpl-minimal .mcard-cover {
+  display: none;            /* 커버 없음 */
+}
+
+.tpl-minimal .mcard-avatar {
+  width: 64px;
+  height: 64px;
+  margin: 0;                /* 왼쪽에 붙임 */
+  border: none;
+  border-radius: 18px;      /* 둥근 네모 */
+  font-size: 26px;
+}
+
+.tpl-minimal .mcard-name {
+  margin-top: 20px;
+  font-size: 26px;
+}
+
+.tpl-minimal .mcard-intro {
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--c-line); /* 소개 아래 가는 선 */
+}
+
+.tpl-minimal .mcard-actions {
+  flex-direction: column;       /* 한 줄에 하나씩 */
+  gap: 0;
+  margin-top: 0;
+}
+
+.tpl-minimal .mcard-action {
+  flex: none;                   /* 세로로 쌓을 때는 내용 높이만큼 */
+  flex-direction: row;          /* 아이콘 옆에 글자 */
+  gap: 12px;
+  padding: 14px 0;
+  border: none;
+  border-bottom: 1px solid var(--c-line); /* 줄마다 가는 선 */
+  border-radius: 0;
+  font-size: 15px;
+}
+
+.tpl-minimal .mcard-action i {
+  width: 20px;                  /* 아이콘 폭을 맞춰 글자 시작 위치 통일 */
+}
+
+.tpl-minimal .mcard-save {
+  margin-top: 20px;
+  border: 1.5px solid var(--c-text); /* 테두리만 있는 버튼 */
+  background-color: transparent;
+  color: var(--c-text);
+}
+
+.tpl-minimal .mcard-sns {
+  justify-content: flex-start;  /* 왼쪽부터 */
+}
+
+.tpl-minimal .mcard-sns-link {
+  border: 1px solid var(--c-line);
+  border-radius: 12px;          /* 동그라미 대신 둥근 네모 테두리 */
+  background-color: transparent;
+}
+
+/* ----- 3. 다크: 어두운 배경에 흰 글자, 파란 포인트 ----- */
+.tpl-dark {
+  --c-bg: #191F28;          /* 어두운 배경 */
+  --c-text: #FFFFFF;        /* 흰 글자 */
+  --c-sub: #B0B8C1;         /* 밝은 회색 글자 (대비 8.26:1) */
+  --c-sample: #8B95A1;      /* 예시 글자 (어두운 배경 대비 5.45:1) */
+  --c-avatar: #2B3440;
+  --c-chip: #2B3440;
+  --c-line: #333D4B;
+  padding-top: 40px;        /* 커버가 없으니 위 여백 */
+}
+
+.tpl-dark .mcard-cover {
+  display: none;            /* 커버 없음 */
+}
+
+.tpl-dark .mcard-avatar {
+  margin-top: 0;
+  border-color: var(--c-accent); /* 파란 테두리 */
+  color: var(--c-text);          /* 흰 글자 */
+}
+
+.tpl-dark .mcard-sns-link img {
+  filter: invert(1);             /* 검은 로고를 흰색으로 뒤집음 */
+}
+
+/* ----- 4. 소프트: 연파랑 배경, 은은한 그림자와 둥근 버튼 ----- */
+.tpl-soft {
+  --c-bg: #F0F6FF;          /* 연파랑 배경 */
+  --c-sample: #626D7A;      /* 예시 글자 (연파랑 배경 대비 4.85:1) */
+  --c-avatar: #FFFFFF;
+  --c-chip: #FFFFFF;
+  padding-top: 36px;        /* 커버가 없으니 위 여백 */
+}
+
+.tpl-soft .mcard-cover {
+  display: none;            /* 커버 없음 */
+}
+
+.tpl-soft .mcard-avatar {
+  width: 104px;
+  height: 104px;
+  margin-top: 0;
+  border: none;
+  box-shadow: 0 8px 24px rgba(0, 100, 255, 0.15); /* 은은한 파란 그림자 */
+  font-size: 40px;
+}
+
+.tpl-soft .mcard-action {
+  border-color: transparent;
+  border-radius: 16px;
+  background-color: #FFFFFF;                      /* 흰 버튼 */
+  box-shadow: 0 2px 8px rgba(0, 100, 255, 0.08);
+}
+
+.tpl-soft .mcard-save {
+  border-radius: 999px;     /* 알약 모양 */
+}
+
+.tpl-soft .mcard-sns-link {
+  box-shadow: 0 2px 8px rgba(0, 100, 255, 0.08); /* 흰 동그라미에 은은한 그림자 */
+}
+
+.tpl-soft .mcard-works-list {
+  padding: 4px 12px;                /* 흰 상자 안에 목록 */
+  border-radius: 16px;
+  background-color: #FFFFFF;
+}
+
+/* ----- 5. 그라데이션: 파랑에서 보라로 번지는 둥근 띠, 왼쪽 정렬 ----- */
+.tpl-gradient {
+  --c-accent: #5B3FE0;      /* 보랏빛 파랑 (아이콘, 흰 글자 대비 6.50:1) */
+  --c-chip: #F3F0FF;        /* 연보라 (버튼·SNS 동그라미) */
+  --c-line: #E9E4FB;
+  --c-sample: #626D7A;      /* 예시 글자 (연보라 버튼 위에서도 대비 4.69:1) */
+  padding-top: 16px;        /* 띠를 명함 안쪽에 띄우려고 위에도 여백 */
+  text-align: left;         /* 왼쪽 정렬 */
+}
+
+.tpl-gradient .mcard-cover {
+  height: 112px;
+  margin: 0;                /* 끝까지 채우지 않고 명함 안에 떠 있는 띠 */
+  border-radius: 20px;      /* 둥근 띠 */
+  background: linear-gradient(135deg, #0064FF 0%, #5B3FE0 55%, #A855F7 100%); /* 파랑 → 보라 (글자가 없어서 대비 상관없음) */
+}
+
+.tpl-gradient .mcard-avatar {
+  width: 80px;
+  height: 80px;
+  margin: -40px 0 0 16px;   /* 띠의 왼쪽 아래에 반쯤 걸치게 */
+  background: linear-gradient(135deg, #5B3FE0, #0064FF); /* 띠와 반대 방향 그라데이션 */
+  color: #FFFFFF;           /* 흰 글자 (두 색 모두와 대비 4.5:1 이상) */
+  font-size: 30px;
+}
+
+.tpl-gradient .mcard-name {
+  margin-top: 12px;
+}
+
+.tpl-gradient .mcard-action {
+  flex-direction: row;          /* 아이콘 옆에 글자 */
+  justify-content: center;
+  border: none;
+  border-radius: 999px;         /* 알약 모양 */
+  background-color: var(--c-chip);
+}
+
+.tpl-gradient .mcard-save {
+  border-radius: 16px;
+  background: linear-gradient(135deg, #0064FF, #6D28D9); /* 흰 글자 대비 4.92~7.10:1 */
+}
+
+.tpl-gradient .mcard-sns {
+  justify-content: flex-start;  /* 왼쪽부터 */
+}
+
+/* ----- 6. 클래식: 아이보리 종이에 명조체, 가는 액자 테두리 ----- */
+.tpl-classic {
+  --c-bg: #FBF8F1;          /* 아이보리 종이 */
+  --c-text: #2B2620;        /* 먹색 (대비 14.13:1) */
+  --c-sub: #5E554A;         /* 흐린 갈색 (6.89:1) */
+  --c-accent: #23395B;      /* 남색 (아이보리 글자와 대비 10.95:1) */
+  --c-on-accent: #FBF8F1;   /* 남색 버튼 위의 아이보리 글자 */
+  --c-avatar: transparent;  /* 동그라미는 채우지 않고 테두리만 */
+  --c-chip: transparent;
+  --c-line: #DDD5C5;        /* 종이색에 어울리는 베이지 선 */
+  --c-sample: #6B6358;      /* 예시 글자 (5.58:1) */
+  padding: 44px 28px 36px;  /* 종이 명함처럼 넉넉한 여백 */
+  outline: 1px solid var(--c-line); /* 안쪽에 가는 액자 테두리 */
+  outline-offset: -12px;    /* 테두리를 가장자리에서 12px 안으로 */
+  font-family: "AppleMyungjo", "Nanum Myeongjo", "NanumMyeongjo", "Noto Serif KR", "Batang", "바탕", serif; /* 명조체 (없으면 기본 세리프) */
+}
+
+.tpl-classic .mcard-cover {
+  display: none;            /* 커버 없음 */
+}
+
+.tpl-classic .mcard-avatar {
+  width: 64px;
+  height: 64px;
+  margin-top: 0;
+  border: 3px double var(--c-accent); /* 두 줄 테두리 (도장 느낌) */
+  font-size: 26px;
+  font-weight: 700;
+}
+
+.tpl-classic .mcard-name {
+  margin: 20px 0 0;
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: 0.12em;   /* 글자 사이를 띄워 격식 있게 */
+  text-indent: 0.12em;      /* 마지막 글자 뒤 간격만큼 앞도 띄워 가운데를 맞춤 */
+}
+
+.tpl-classic .mcard-name::after { /* 이름 아래 짧은 남색 선 (장식) */
+  content: "";
+  display: block;
+  width: 28px;
+  height: 1px;
+  margin: 14px auto 12px;
+  background-color: var(--c-accent);
+}
+
+.tpl-classic .mcard-role {
+  font-size: 13px;
+  letter-spacing: 0.04em;
+}
+
+.tpl-classic .mcard-intro {
+  margin-top: 14px;
+  line-height: 1.7;         /* 줄 간격을 넓혀 읽기 편하게 */
+}
+
+.tpl-classic .mcard-actions {
+  gap: 0;
+  margin-top: 26px;
+  border-top: 1px solid var(--c-line);    /* 위아래 가는 선 사이에 */
+  border-bottom: 1px solid var(--c-line); /* 버튼을 한 줄로 */
+}
+
+.tpl-classic .mcard-action {
+  padding: 14px 0;
+  border: none;
+  border-radius: 0;
+}
+
+.tpl-classic .mcard-action + .mcard-action {
+  border-left: 1px solid var(--c-line);   /* 버튼 사이 세로 선 */
+}
+
+.tpl-classic .mcard-save {
+  margin-top: 18px;
+  border-radius: 2px;       /* 거의 각진 모서리 */
+  letter-spacing: 0.08em;
+}
+
+.tpl-classic .mcard-sns-link {
+  border: 1px solid var(--c-line); /* 채우지 않은 동그라미 */
+}
+
+.tpl-classic .mcard-work-badge,
+.tpl-classic .mcard-work-btn {
+  border-radius: 2px;
+}
+
+/* ----- 7. 볼드: 진한 파란 바탕에 큰 이름, 흰 버튼 ----- */
+.tpl-bold {
+  --c-bg: #0047B3;          /* 진한 파랑 (흰 글자 대비 8.23:1) */
+  --c-text: #FFFFFF;
+  --c-sub: #D6E4FF;         /* 연한 파랑 글자 (6.43:1) */
+  --c-accent: #FFFFFF;      /* 아이콘·저장 버튼·포커스 테두리를 흰색으로 */
+  --c-on-accent: #0047B3;   /* 흰 저장 버튼 위의 파란 글자 */
+  --c-avatar: #FFFFFF;
+  --c-chip: #FFFFFF;        /* 흰 동그라미 위에서는 검정 SNS 로고를 그대로 씀 */
+  --c-line: rgba(255, 255, 255, 0.45); /* 반투명 흰 테두리 */
+  --c-sample: #A9C4FF;      /* 예시 글자 (4.71:1) */
+  position: relative;       /* 장식 동그라미 위치의 기준 */
+  isolation: isolate;       /* 장식 동그라미를 글자 뒤로 보내려고 새 쌓임 맥락을 만듦 */
+  overflow: hidden;         /* 동그라미가 명함 밖으로 나가지 않게 */
+  padding-top: 36px;
+  text-align: left;         /* 왼쪽 정렬 */
+}
+
+.tpl-bold .mcard-cover {    /* 커버 대신 오른쪽 위의 장식 동그라미 (이름보다 위에서 끝나서 글자와 겹치지 않음) */
+  position: absolute;
+  top: -80px;
+  right: -50px;
+  z-index: -1;              /* 글자 뒤로 */
+  width: 180px;
+  height: 180px;
+  margin: 0;
+  border-radius: 50%;
+  background-color: #0064FF; /* 서비스 주 색상 */
+}
+
+.tpl-bold .mcard-avatar {
+  width: 56px;
+  height: 56px;
+  margin: 0;                /* 왼쪽 위에 */
+  border: none;
+  border-radius: 16px;      /* 둥근 네모 */
+  color: var(--c-bg);       /* 흰 바탕에 파란 글자 */
+  font-size: 24px;
+}
+
+.tpl-bold .mcard-name {
+  margin: 28px 0 8px;
+  font-size: 36px;          /* 크게 */
+  line-height: 1.15;
+  letter-spacing: -0.02em;  /* 큰 글자는 조금 좁혀야 단단해 보임 */
+}
+
+.tpl-bold .mcard-role,
+.tpl-bold .mcard-intro {
+  font-size: 15px;
+}
+
+.tpl-bold .mcard-intro {
+  margin-top: 14px;
+}
+
+.tpl-bold .mcard-actions {
+  margin-top: 28px;
+}
+
+.tpl-bold .mcard-action {
+  border-width: 1.5px;      /* 흰 테두리만 있는 버튼 */
+}
+
+.tpl-bold .mcard-save {
+  margin-top: 12px;
+}
+
+.tpl-bold .mcard-sns {
+  justify-content: flex-start; /* 왼쪽부터 */
+}
+
+.tpl-bold .mcard-works-list { /* 포트폴리오는 흰 상자 안에 원래 색으로 (파일 배지 색이 파란 바탕에 묻히지 않게) */
+  --c-text: #191F28;
+  --c-sub: #4E5968;
+  --c-accent: #0047B3;
+  --c-chip: #F2F4F6;
+  --c-line: #E5E8EB;
+  padding: 4px 14px;
+  border-radius: 16px;
+  background-color: #FFFFFF;
+  color: var(--c-text);
+}
+
+/* ----- 8. 포레스트: 초록 포인트, 프로필 옆에 이름을 가로로 ----- */
+.tpl-forest {
+  --c-bg: #F3F7F4;          /* 아주 연한 초록 */
+  --c-text: #1C2B22;        /* 초록빛 검정 (13.70:1) */
+  --c-sub: #4A5D52;         /* 6.52:1 */
+  --c-accent: #1E6E46;      /* 숲 초록 (흰 글자 대비 6.22:1) */
+  --c-avatar: #1E6E46;
+  --c-chip: #FFFFFF;
+  --c-line: #D5E3DA;
+  --c-sample: #56625B;      /* 예시 글자 (연초록 버튼 위에서도 5.39:1) */
+  display: grid;            /* 프로필 동그라미 | 이름·직함 두 칸 */
+  grid-template-columns: 72px minmax(0, 1fr);
+  column-gap: 16px;
+  align-content: start;     /* 명함이 화면보다 길게 늘어나도 줄 사이가 벌어지지 않게 */
+  text-align: left;
+}
+
+.tpl-forest > * {
+  grid-column: 1 / -1;      /* 머리 부분 말고는 두 칸을 다 씀 */
+}
+
+.tpl-forest .mcard-cover {  /* 맨 위의 얇은 초록 띠 */
+  grid-row: 1;
+  height: 8px;
+  margin: 0 -20px 32px;     /* 명함 좌우 여백을 넘어 끝까지 */
+}
+
+.tpl-forest .mcard-avatar {
+  grid-column: 1;
+  grid-row: 2 / span 2;     /* 이름과 직함 두 줄 높이에 걸쳐 */
+  align-self: center;
+  width: 72px;
+  height: 72px;
+  margin: 0;
+  border: none;
+  color: #FFFFFF;           /* 초록 바탕에 흰 글자 */
+  font-size: 28px;
+}
+
+.tpl-forest .mcard-name {
+  grid-column: 2;
+  grid-row: 2;
+  align-self: end;          /* 직함과 붙어 보이게 아래쪽에 */
+  margin: 0;
+  font-size: 22px;
+}
+
+.tpl-forest .mcard-role {
+  grid-column: 2;
+  grid-row: 3;
+  align-self: start;
+  margin-top: 4px;
+}
+
+.tpl-forest .mcard-company,
+.tpl-forest .mcard-intro {
+  margin-top: 16px;         /* 가로 머리 부분과 띄움 */
+}
+
+.tpl-forest .mcard-company + .mcard-intro {
+  margin-top: 8px;          /* 회사 소개 바로 아래 소개는 붙여서 */
+}
+
+.tpl-forest .mcard-action {
+  border: none;
+  border-radius: 14px;
+  background-color: #E3EFE7; /* 연초록 타일 (글자 대비 12.53:1) */
+}
+
+.tpl-forest .mcard-save {
+  border-radius: 14px;
+}
+
+.tpl-forest .mcard-sns {
+  justify-content: flex-start; /* 왼쪽부터 */
+}
+
+.tpl-forest .mcard-sns-link {
+  border: 1px solid var(--c-line); /* 흰 동그라미에 연초록 테두리 */
+}
+
+.tpl-forest .mcard-works-list {
+  padding: 4px 14px;               /* 흰 상자 안에 목록 */
+  border-radius: 16px;
+  background-color: #FFFFFF;
+}
+
+/* ----- 포트폴리오 (모든 템플릿 공통) ----- */
+.mcard-works {
+  margin-top: 28px;
+  text-align: left;                  /* 목록은 왼쪽 정렬 */
+}
+
+.mcard-works-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;    /* 제목은 왼쪽, 개수는 오른쪽 */
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.mcard-works-title {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 800;
+}
+
+.mcard-works-count {
+  font-size: 12px;
+  color: var(--c-sub);
+}
+
+.mcard-works-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;                  /* 목록 점 없앰 */
+}
+
+.mcard-work {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--c-line); /* 항목 사이 가는 선 */
+}
+
+.mcard-work:last-child {
+  border-bottom: none;
+}
+
+.mcard-work-badge {                  /* 파일 종류 네모 (PDF, PPT ...) */
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 10px;
+  color: #FFFFFF;                    /* 아래 배경색들과 대비 4.5:1 이상 */
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.tone-pdf { background-color: #D92D20; }   /* 빨강 (흰 글자 대비 4.83:1) */
+.tone-ppt { background-color: #C2410C; }   /* 주황 (5.18:1) */
+.tone-img { background-color: #1E7B34; }   /* 초록 (5.33:1) */
+.tone-hwp { background-color: #0064FF; }   /* 파랑 (4.92:1) */
+.tone-video { background-color: #6741D9; } /* 보라 (6.30:1, 다크 템플릿 배경과도 구분됨) */
+.tone-link { background-color: #4E5968; }  /* 회색 (7.11:1) */
+
+.mcard-work-text {
+  flex: 1;
+  min-width: 0;                      /* 긴 파일 이름이 버튼을 밀어내지 않게 */
+}
+
+.mcard-work-name {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  overflow-wrap: anywhere;           /* 긴 이름은 아무 데서나 줄바꿈 */
+}
+
+.mcard-work-meta {
+  margin: 2px 0 0;
+  font-size: 12px;
+  color: var(--c-sub);
+}
+
+.mcard-work-buttons {
+  display: flex;
+  flex-shrink: 0;
+  gap: 4px;
+}
+
+.mcard-work-btn {
+  padding: 6px 10px;
+  border: 1px solid var(--c-line);
+  border-radius: 8px;
+  background-color: transparent;
+  color: var(--c-text);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  text-decoration: none;             /* 링크 밑줄 없앰 */
+}
+
+.mcard-work-btn.is-strong {          /* 받기: 연한 회색으로 채운 버튼 (꽉 찬 진한 버튼은 '연락처 저장' 하나만) */
+  background-color: var(--c-chip);
+}
+
+button.mcard-work-btn {
+  cursor: pointer;                   /* 공개 페이지에서만 눌리는 버튼 */
+}
+
+/* ----- 포트폴리오 파일 미리보기 창 (card.html, view.html 공용) ----- */
+.file-dialog {
+  width: min(720px, calc(100% - 32px)); /* 화면이 좁으면 양옆 16px만 남김 */
+  max-height: calc(100vh - 48px);
+  padding: 0;
+  border: none;
+  border-radius: 20px;
+  background-color: #FFFFFF;
+  color: #191F28;
+  font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+}
+
+.file-dialog::backdrop {
+  background-color: rgba(25, 31, 40, 0.5); /* 창 뒤를 어둡게 */
+}
+
+.file-dialog-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 14px 14px 24px;
+  border-bottom: 1px solid #E5E8EB;
+}
+
+.file-dialog-title {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: 17px;
+  overflow-wrap: anywhere;
+}
+
+.file-dialog-head form {
+  margin: 0;
+}
+
+.file-dialog-close {
+  width: 40px;
+  height: 40px;
+  border: none;
+  border-radius: 50%;
+  background-color: #F2F4F6;
+  color: #4E5968;
+  font-size: 18px;
+  cursor: pointer;
+}
+
+.file-dialog-body {
+  padding: 16px 24px;
+}
+
+.file-dialog-body img {
+  display: block;
+  max-width: 100%;
+  max-height: 60vh;                  /* 화면 높이의 60%까지 */
+  margin: 0 auto;
+  border-radius: 8px;
+}
+
+.file-dialog-message {
+  margin: 24px 0;
+  color: #4E5968;
+  text-align: center;
+}
+
+.file-dialog-pdf {                   /* PDF: 새 탭에서 보기 안내 */
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 0;
+  text-align: center;
+  color: #4E5968;
+}
+
+.file-dialog-pdf p {
+  margin: 0;
+}
+
+.file-dialog-pdf .mcard-work-badge {
+  width: 56px;
+  height: 56px;
+  border-radius: 14px;
+  font-size: 14px;
+}
+
+.file-dialog-open {
+  padding: 12px 20px;
+  border-radius: 12px;
+  background-color: #F2F4F6;
+  color: #4E5968;                    /* 대비 6.45:1 */
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.file-dialog-open:focus-visible {
+  outline: 2px solid #0064FF;
+  outline-offset: 2px;
+}
+
+.file-dialog-foot {
+  display: flex;
+  justify-content: flex-end;         /* 받기 버튼은 오른쪽 */
+  padding: 0 24px 20px;
+}
+
+.file-dialog-download {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 20px;
+  border-radius: 12px;
+  background-color: #0064FF;
+  color: #FFFFFF;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.file-dialog-close:focus-visible,
+.file-dialog-download:focus-visible {
+  outline: 2px solid #0064FF;        /* 키보드로 이동하면 파란 테두리 */
+  outline-offset: 2px;
+}

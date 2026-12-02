@@ -1,0 +1,830 @@
+/* ===== 색상 변수: card_style.css와 같은 값 (페이지끼리 CSS를 같이 쓰지 않아서 따로 적음) ===== */
+:root {
+  --blue: #0064FF;        /* 주 색상 (선택된 문서, 링크, 포커스 테두리) */
+  --blue-dark: #0050CC;   /* 링크에 마우스를 올렸을 때 */
+  --blue-light: #F0F6FF;  /* 연파랑 배경 (이보다 진하면 파란 글자 대비가 4.5:1 미만) */
+  --text: #191F28;        /* 제목 글자 */
+  --text-body: #333D4B;   /* 긴 본문 글자 (흰 배경 대비 11:1, 오래 읽어도 편하게 제목보다 살짝 옅게) */
+  --text-sub: #4E5968;    /* 보조 글자 (흰 배경 7.11:1, 회색 배경 --bg 6.57:1, --hover 6.45:1) */
+  --text-weak: #6B7684;   /* 흐린 글자: 흰 배경에서만 (4.62:1, 회색 배경에서는 4.5:1 미만) */
+  --line: #E5E8EB;        /* 구분선 */
+  --hover: #F2F4F6;       /* 마우스를 올렸을 때 배경, 문서 바꾸기 버튼 바탕 */
+  --bg: #F4F6F9;          /* 표 머리칸·요약 상자 배경 */
+  --header-h: 64px;       /* 넓은 화면에서 위에 붙어 있는 머리글 높이 */
+}
+
+* {
+  box-sizing: border-box; /* width 안에 padding과 border까지 포함해서 계산 */
+}
+
+[hidden] {
+  display: none !important; /* hidden이 붙은 문서는 확실히 숨김 */
+}
+
+html {
+  -webkit-text-size-adjust: 100%; /* 휴대폰을 가로로 돌려도 글자가 멋대로 커지지 않게 */
+  scroll-padding-top: 16px;       /* #조항으로 이동했을 때 제목이 화면 끝에 딱 붙지 않게 */
+}
+
+body {
+  margin: 0;                   /* 브라우저 기본 여백(8px) 제거 */
+  background-color: white;     /* 문서는 흰 바탕 */
+  color: var(--text);          /* 기본 글자색 */
+  font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; /* 맥·윈도우 기본 고딕체 */
+  font-size: 16px;             /* 기본 글자 크기 */
+  line-height: 1.7;            /* 줄 간격을 넉넉하게 (긴 글 읽기 편하게) */
+  word-break: keep-all;        /* 한글은 낱말 중간에서 줄을 바꾸지 않음 */
+  overflow-wrap: break-word;   /* 그래도 넘치는 긴 글자(주소 등)는 줄을 바꿈 */
+}
+
+a {
+  color: var(--blue);          /* 링크는 파란 글자 (흰 배경 4.92:1) */
+  text-underline-offset: 3px;  /* 밑줄을 글자에서 살짝 띄움 */
+}
+
+a:hover {
+  color: var(--blue-dark);     /* 마우스를 올리면 조금 진하게 */
+}
+
+/* 키보드(Tab)로 이동했을 때 지금 위치가 보이도록 파란 테두리 표시 */
+a:focus-visible,
+button:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+
+/* 제목처럼 스크립트가 포커스를 옮기는 곳(tabindex="-1")은 키보드로 왔을 때만 테두리를 보여 줌 */
+[tabindex="-1"]:focus {
+  outline: none;
+}
+
+[tabindex="-1"]:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 4px;
+  border-radius: 6px;
+}
+
+main.policy:focus-visible {
+  outline: none;               /* 본문 전체에는 테두리를 그리지 않음 (스크립트가 있으면 포커스는 문서 제목이 받음) */
+}
+
+.icon {
+  flex-shrink: 0;              /* 아이콘이 찌그러지지 않게 */
+}
+
+/* 화면에는 안 보이고 화면 낭독기만 읽는 글자 */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ===== 본문 바로가기: 평소엔 숨어 있다가 Tab으로 포커스를 받으면 왼쪽 위에 나타남 ===== */
+.skip-link {
+  position: absolute;          /* 다른 요소 위에 띄움 */
+  top: 12px;
+  left: 12px;
+  z-index: 100;                /* 머리글보다 위 */
+  padding: 12px 20px;
+  border-radius: 12px;
+  background-color: var(--blue);
+  color: white;                /* 파란 바탕 흰 글자 (4.92:1) */
+  font-weight: 700;
+  text-decoration: none;
+  transform: translateY(-200%); /* 평소엔 화면 위로 밀어 둠 */
+}
+
+.skip-link:focus {
+  transform: none;             /* 포커스를 받으면 제자리로 */
+}
+
+.skip-link:hover {
+  color: white;
+}
+
+/* ===== 머리글: 로고 · 문서 바꾸기 · 홈으로 ===== */
+.site-header {
+  background-color: white;
+  border-bottom: 1px solid var(--line); /* 본문과 나누는 아래쪽 선 */
+}
+
+.header-inner {
+  display: grid;                                 /* 왼쪽 로고, 가운데 문서 바꾸기, 오른쪽 홈으로 */
+  grid-template-columns: 1fr auto 1fr;
+  grid-template-areas: "logo nav back";
+  align-items: center;
+  gap: 16px;
+  max-width: 1120px;                             /* 너무 넓어지지 않게 */
+  min-height: var(--header-h);
+  margin: 0 auto;                                /* 가운데 정렬 */
+  padding: 0 32px;
+}
+
+.logo {
+  grid-area: logo;
+  justify-self: start;         /* 왼쪽 끝 */
+  display: inline-flex;        /* 아이콘과 글자를 가로로 */
+  align-items: center;
+  gap: 8px;
+  color: var(--text);
+  font-size: 19px;
+  font-weight: 800;            /* 아주 굵게 */
+  text-decoration: none;       /* 링크 밑줄 없앰 */
+}
+
+.logo:hover {
+  color: var(--text);
+}
+
+.logo img {
+  display: block;              /* 글자 아래 생기는 빈틈 없앰 */
+}
+
+.doc-nav {
+  grid-area: nav;
+}
+
+.doc-nav ul {
+  display: flex;               /* 두 문서 버튼을 가로로 */
+  gap: 4px;
+  margin: 0;
+  padding: 4px;
+  list-style: none;            /* 목록 점 없앰 */
+  border-radius: 12px;
+  background-color: var(--hover); /* 연회색 바탕 위에 버튼 두 개 (토스식 전환 버튼) */
+}
+
+.doc-nav a {
+  display: block;
+  padding: 8px 18px;
+  border-radius: 9px;
+  color: var(--text-sub);      /* 고르지 않은 문서: 회색 글자 (연회색 바탕 6.45:1) */
+  font-size: 15px;
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+  white-space: nowrap;         /* 문서 이름이 두 줄이 되지 않게 */
+}
+
+.doc-nav a:hover {
+  color: var(--text);
+}
+
+.doc-nav a[aria-current="page"] {       /* 지금 보고 있는 문서 (policy_script.js가 붙임) */
+  background-color: white;               /* 흰 버튼이 떠 있는 모양 */
+  color: var(--blue);                    /* 파란 글자 (흰 바탕 4.92:1) */
+  font-weight: 700;                      /* 굵게 (색만으로 구분하지 않도록) */
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+.back-link {
+  grid-area: back;
+  justify-self: end;           /* 오른쪽 끝 */
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 14px 8px 8px;
+  border-radius: 10px;
+  color: var(--text-sub);
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.back-link:hover {
+  background-color: var(--hover); /* 마우스를 올리면 연회색 배경 */
+  color: var(--text);
+}
+
+/* ===== 문서 공통 틀 ===== */
+.policy {
+  max-width: 1120px;
+  margin: 0 auto;              /* 가운데 정렬 */
+  padding: 56px 32px 80px;     /* 위아래 넉넉한 여백 */
+}
+
+.doc-head {
+  max-width: 760px;
+  margin-bottom: 48px;
+}
+
+.eyebrow {                     /* 제목 위 작은 글자 */
+  margin: 0 0 8px;
+  color: var(--blue);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.doc-head h1 {
+  margin: 0;
+  font-size: 40px;             /* 크고 굵은 제목 (토스 스타일) */
+  font-weight: 800;
+  line-height: 1.3;
+  letter-spacing: -0.5px;      /* 큰 글자는 자간을 살짝 좁혀야 단단해 보임 */
+}
+
+.doc-meta {                    /* 시행일 */
+  margin: 12px 0 0;
+  color: var(--text-weak);     /* 흰 바탕이라 흐린 글자도 4.62:1 */
+  font-size: 15px;
+}
+
+.doc-lead {                    /* 제목 아래 설명 */
+  margin: 20px 0 0;
+  color: var(--text-sub);
+  font-size: 18px;
+  line-height: 1.7;
+}
+
+/* 왼쪽 목차 + 오른쪽 본문 */
+.doc-layout {
+  display: grid;
+  grid-template-columns: 232px minmax(0, 1fr); /* minmax(0, …): 긴 표가 있어도 칸이 넘치지 않게 */
+  gap: 64px;
+  align-items: start;          /* 목차가 본문 높이만큼 늘어나지 않게 (sticky가 동작하도록) */
+}
+
+/* ===== 목차 ===== */
+.toc {
+  position: sticky;            /* 본문을 내려도 */
+  top: calc(var(--header-h) + 24px); /* 머리글 아래에 붙어 있음 */
+  max-height: calc(100vh - var(--header-h) - 48px); /* 화면보다 길면 */
+  overflow-y: auto;            /* 목차 안에서 스크롤 */
+  padding: 4px;                /* 포커스 테두리가 잘리지 않게 */
+}
+
+.toc-title {                   /* '목차' 줄 (누르면 목차를 접고 펼침) */
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 0 4px;
+  padding: 6px 12px;
+  border-radius: 8px;
+  color: var(--text-weak);     /* 흰 바탕이라 흐린 글자도 4.62:1 */
+  font-size: 14px;
+  font-weight: 700;
+  list-style: none;            /* 브라우저 기본 ▶ 표시 없앰 */
+  cursor: pointer;             /* 누를 수 있다는 손가락 커서 */
+}
+
+.toc-title::-webkit-details-marker {
+  display: none;               /* 사파리의 기본 ▶ 표시 없앰 */
+}
+
+.toc-title::after {            /* 펼침·접힘 화살표: 테두리 두 변을 돌려 ∨ 모양 */
+  content: "";
+  width: 7px;
+  height: 7px;
+  margin: -4px 2px 0 0;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg);
+}
+
+.toc-box[open] > .toc-title::after {
+  margin-top: 4px;
+  transform: rotate(-135deg);  /* 펼쳐져 있으면 ∧ 모양 */
+}
+
+.toc-title:hover {
+  background-color: var(--hover);
+}
+
+.toc-title:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: -2px;        /* 테두리를 안쪽에 그려 잘리지 않게 */
+}
+
+.toc ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;            /* 링크에 이미 조 번호가 있어서 목록 번호는 숨김 */
+}
+
+.toc a {
+  display: block;
+  padding: 7px 12px;
+  border-radius: 8px;
+  color: var(--text-sub);
+  font-size: 15px;
+  line-height: 1.5;
+  text-decoration: none;
+}
+
+.toc a:hover {
+  background-color: var(--hover); /* 회색 바탕 위 --text-sub는 6.45:1 */
+  color: var(--text);
+}
+
+.toc a:focus-visible {
+  outline-offset: -2px;        /* 목차는 테두리를 안쪽에 그려 잘리지 않게 */
+}
+
+/* ===== 조항 ===== */
+.doc-body {
+  max-width: 760px;            /* 한 줄이 너무 길면 읽기 힘들어서 폭을 제한 */
+  color: var(--text-body);
+  font-size: 17px;             /* 본문은 17px */
+  line-height: 1.75;
+}
+
+.clause + .clause,
+.summary + .clause {
+  margin-top: 48px;            /* 조항 사이 간격 */
+}
+
+.doc-body h2 {
+  margin: 0 0 16px;
+  color: var(--text);
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.45;
+}
+
+.doc-body h3 {
+  margin: 28px 0 8px;
+  color: var(--text);
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.doc-body p {
+  margin: 0 0 12px;
+}
+
+.doc-body p:last-child {
+  margin-bottom: 0;
+}
+
+/* 항 번호 ① ② ③ (한국 법령 문서 모양) */
+@counter-style circled-ko {
+  system: fixed;               /* 정해 둔 기호를 차례로 씀 (10개가 넘으면 1, 2, 3…으로) */
+  symbols: "①" "②" "③" "④" "⑤" "⑥" "⑦" "⑧" "⑨" "⑩";
+  suffix: " ";
+}
+
+.items {
+  margin: 0;
+  padding-left: 1.7em;         /* 번호가 들어갈 자리 */
+  list-style: circled-ko;      /* ① ② ③ */
+}
+
+.items > li + li {
+  margin-top: 10px;            /* 항 사이 간격 */
+}
+
+.items > li::marker {
+  color: var(--text-sub);
+}
+
+.subitems {                    /* 호 번호 1. 2. 3. */
+  margin: 8px 0 0;
+  padding-left: 1.6em;
+  list-style: decimal;
+}
+
+.subitems > li + li {
+  margin-top: 6px;
+}
+
+.bullets {                     /* 점 목록 */
+  margin: 16px 0 0;
+  padding-left: 1.3em;
+  list-style: disc;
+}
+
+.bullets > li + li {
+  margin-top: 8px;
+}
+
+li::marker {
+  font-variant-numeric: tabular-nums; /* 번호 폭을 맞춰 줄이 가지런하게 */
+}
+
+code {
+  padding: 2px 6px;
+  border-radius: 6px;
+  background-color: var(--hover);
+  color: var(--text);          /* 회색 바탕 위 진한 글자 (15:1) */
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.9em;
+}
+
+/* ===== 한눈에 보기 (개인정보 처리방침 맨 위 요약) ===== */
+.summary {
+  padding: 28px;
+  border-radius: 20px;
+  background-color: var(--bg);
+}
+
+.summary h2 {
+  margin-bottom: 16px;
+}
+
+.summary-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr)); /* 두 칸씩 */
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.summary-list li {
+  padding: 16px 18px;
+  border-radius: 14px;
+  background-color: white;     /* 흰 카드 */
+  color: var(--text-sub);
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+.summary-list strong {
+  display: block;              /* 제목은 한 줄 따로 */
+  margin-bottom: 4px;
+  color: var(--text);
+  font-size: 16px;
+}
+
+/* ===== 표 ===== */
+.table-wrap {
+  margin: 16px 0;
+  overflow-x: auto;            /* 아주 좁은 화면에서만 표 안에서 옆으로 스크롤 */
+  border: 1px solid var(--line);
+  border-radius: 14px;         /* 둥근 표 */
+}
+
+.data-table {
+  width: 100%;
+  border-collapse: collapse;   /* 칸 사이 이중선 없앰 */
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+.data-table th,
+.data-table td {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;         /* 글이 긴 칸이 있어도 윗줄을 맞춤 */
+}
+
+.data-table thead th {
+  background-color: var(--bg);
+  color: var(--text);          /* 회색 바탕 위 진한 글자 */
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.data-table tbody th {
+  width: 30%;                  /* 줄 제목 칸 */
+  color: var(--text);
+  font-weight: 700;
+}
+
+.data-table.fit-head tbody th {
+  width: 1%;                   /* 쿠키 이름처럼 짧은 줄 제목 칸은 글자 폭만큼만 */
+  white-space: nowrap;
+}
+
+.data-table td {
+  color: var(--text-body);
+}
+
+.data-table tbody tr:last-child > * {
+  border-bottom: none;         /* 마지막 줄은 둥근 테두리와 겹치지 않게 선 없앰 */
+}
+
+/* ===== 개인정보 보호책임자 ===== */
+.contact-list {
+  display: grid;
+  gap: 8px;
+  margin: 16px 0 0;
+  padding: 20px 24px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+
+.contact-list div {
+  display: grid;
+  grid-template-columns: 180px minmax(0, 1fr); /* 이름표 | 내용 */
+  gap: 12px;
+}
+
+.contact-list dt {
+  color: var(--text-sub);
+  font-weight: 600;
+}
+
+.contact-list dd {
+  margin: 0;
+  color: var(--text);
+}
+
+/* ===== 다음 문서로 가는 큰 링크 ===== */
+.next-doc {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 64px;
+  padding: 24px 28px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  color: var(--text);
+  text-decoration: none;
+}
+
+.next-doc:hover {
+  background-color: var(--hover);
+  color: var(--text);
+}
+
+.next-doc-text {
+  display: flex;
+  flex-direction: column;      /* 작은 안내 글자 아래 문서 이름 */
+}
+
+.next-doc-label {
+  color: var(--text-sub);
+  font-size: 14px;
+}
+
+.next-doc strong {
+  font-size: 19px;
+}
+
+.next-doc .icon {
+  color: var(--blue);
+}
+
+/* ===== 바닥글 ===== */
+.site-footer {
+  border-top: 1px solid var(--line);
+}
+
+.footer-inner {
+  display: flex;
+  flex-wrap: wrap;             /* 좁으면 다음 줄로 */
+  justify-content: space-between;
+  gap: 8px 24px;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 28px 32px 40px;
+  color: var(--text-weak);     /* 흰 바탕이라 흐린 글자도 4.62:1 */
+  font-size: 14px;
+}
+
+.footer-inner p {
+  margin: 0;
+}
+
+/* ===== 넓은 화면: 머리글을 위에 붙여 두고, 주소의 조항으로 갈 때 머리글에 가리지 않게 ===== */
+@media (min-width: 961px) {
+  html {
+    scroll-padding-top: calc(var(--header-h) + 24px); /* #조항으로 이동·포커스 이동 때 머리글 높이만큼 띄움 */
+  }
+
+  .site-header {
+    position: sticky;          /* 본문을 내려도 위에 붙어 있음 */
+    top: 0;
+    z-index: 10;               /* 본문 위에 보이게 */
+  }
+}
+
+/* ===== 태블릿·휴대폰: 한 줄로 쌓기 ===== */
+@media (max-width: 960px) {
+  .header-inner {
+    grid-template-columns: 1fr auto;    /* 첫 줄: 로고 | 홈으로 */
+    grid-template-areas:
+      "logo back"
+      "nav nav";                         /* 둘째 줄: 문서 바꾸기 버튼을 꽉 차게 */
+    gap: 8px 16px;
+    padding: 10px 20px 12px;
+  }
+
+  .doc-nav a {
+    padding: 9px 12px;
+  }
+
+  .doc-nav li {
+    flex: 1;                   /* 두 버튼을 같은 너비로 */
+  }
+
+  .policy {
+    padding: 40px 20px 64px;
+  }
+
+  .doc-layout {
+    grid-template-columns: minmax(0, 1fr); /* 목차를 본문 위로 */
+    gap: 40px;
+  }
+
+  .toc {
+    position: static;          /* 위에 붙이지 않음 */
+    max-height: none;
+    overflow: visible;
+    padding: 6px;
+    border-radius: 16px;
+    background-color: var(--bg); /* 회색 상자 (처음엔 '목차' 한 줄만 보이게 접혀 있음) */
+  }
+
+  .toc ol {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr)); /* 목차를 두 줄씩 놓아 길이를 반으로 */
+    gap: 0 8px;
+    padding: 0 0 6px;
+  }
+
+  .toc a:hover,
+  .toc-title:hover {
+    background-color: white;   /* 회색 상자 위에서는 흰 배경으로 강조 */
+  }
+
+  .toc-title {
+    margin: 0;
+    padding: 12px;             /* 누르기 쉬운 크기 (목차 링크와 글자 시작 위치를 맞춤) */
+    color: var(--text);        /* 회색 바탕이라 --text-weak 대신 진한 글자 */
+    font-size: 16px;
+  }
+
+  .doc-head {
+    margin-bottom: 32px;
+  }
+
+  .doc-head h1 {
+    font-size: 32px;
+  }
+
+  .doc-lead {
+    font-size: 17px;
+  }
+
+  .doc-body {
+    font-size: 16px;           /* 휴대폰 본문 16px */
+  }
+
+  .doc-body h2 {
+    font-size: 20px;
+  }
+
+  .summary {
+    padding: 20px;
+  }
+
+  .footer-inner {
+    padding: 24px 20px 32px;
+  }
+}
+
+@media (max-width: 600px) {
+  .toc ol {
+    grid-template-columns: minmax(0, 1fr); /* 아주 좁으면 목차도 한 줄에 하나 */
+  }
+
+  .doc-head h1 {
+    font-size: 28px;
+  }
+
+  .summary-list {
+    grid-template-columns: minmax(0, 1fr); /* 요약 카드도 한 줄에 하나 */
+  }
+
+  .data-table th,
+  .data-table td {
+    padding: 10px 12px;        /* 표 칸 여백 줄임 */
+  }
+
+  .data-table tbody th {
+    width: 34%;
+  }
+
+  .contact-list {
+    padding: 16px 18px;
+  }
+
+  .contact-list div {
+    grid-template-columns: minmax(0, 1fr); /* 이름표 아래 내용 */
+    gap: 0;
+  }
+
+  .next-doc {
+    padding: 20px;
+  }
+}
+
+/* 움직임 줄이기를 켠 사용자에게는 애니메이션 없이 */
+@media (prefers-reduced-motion: no-preference) {
+  .doc-nav a,
+  .toc a,
+  .back-link,
+  .next-doc {
+    transition: background-color 0.15s, color 0.15s; /* 마우스를 올렸을 때 색이 부드럽게 바뀜 */
+  }
+}
+
+/* ===== 인쇄: 지금 보고 있는 문서만 종이에 맞게 ===== */
+@media print {
+  @page {
+    margin: 18mm 16mm;         /* 종이 여백 */
+  }
+
+  .skip-link,
+  .site-header,
+  .toc,
+  .next-doc,
+  .site-footer {
+    display: none !important;  /* 메뉴·목차·버튼은 인쇄하지 않음 */
+  }
+
+  body {
+    color: black;
+    font-size: 11pt;
+    line-height: 1.6;
+  }
+
+  .policy {
+    max-width: none;
+    padding: 0;
+  }
+
+  .doc-layout {
+    display: block;            /* 목차 칸 없이 본문만 */
+  }
+
+  .doc-head {
+    margin-bottom: 24pt;
+  }
+
+  .doc-head h1 {
+    font-size: 22pt;
+  }
+
+  .doc-body,
+  .doc-lead,
+  .data-table td,
+  .summary-list li {
+    max-width: none;
+    color: black;
+    font-size: 11pt;
+  }
+
+  .doc-body h2 {
+    font-size: 14pt;
+    break-after: avoid;        /* 제목만 쪽 끝에 홀로 남지 않게 */
+  }
+
+  .clause + .clause,
+  .summary + .clause {
+    margin-top: 18pt;
+  }
+
+  .summary,
+  .summary-list li {
+    padding: 0;
+    background: none;
+  }
+
+  .summary-list {
+    display: block;
+  }
+
+  .summary-list li + li {
+    margin-top: 6pt;
+  }
+
+  .table-wrap {
+    overflow: visible;
+    border-color: #999;
+  }
+
+  .data-table tr,
+  .summary-list li {
+    break-inside: avoid;       /* 표의 한 줄이 두 쪽으로 나뉘지 않게 */
+  }
+
+  .data-table th,
+  .data-table td {
+    border-color: #999;
+  }
+
+  .data-table thead th {
+    background: none;
+  }
+
+  a {
+    color: black;
+  }
+
+  .doc-body a[href^="http"]::after {
+    content: " (" attr(href) ")"; /* 종이에서도 외부 주소를 알 수 있게 */
+    font-size: 9pt;
+  }
+}

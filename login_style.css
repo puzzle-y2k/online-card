@@ -1,0 +1,954 @@
+/* ===== 로그인·회원가입 페이지 (index.html) =====
+   페이지끼리 CSS를 같이 쓰지 않아서, 색상 변수는 card_style.css의 :root 값을 그대로 옮겨 적었다.
+   색을 바꿀 때는 card_style.css와 이 파일을 같이 고친다. */
+
+/* ===== 색상 변수: 토스처럼 흰색 + #0064FF ===== */
+:root {
+  --blue: #0064FF;        /* 주 색상 (버튼, 선택된 화면 표시, 링크) — 흰 배경 대비 4.92:1 */
+  --blue-dark: #0050CC;   /* 버튼에 마우스를 올렸을 때 */
+  --blue-light: #F0F6FF;  /* 소개 칸·안내 띠 배경 (이보다 진하면 파란 글자 대비가 4.5:1 미만) */
+  --text: #191F28;        /* 제목 글자 */
+  --text-sub: #4E5968;    /* 본문 글자 (흰 배경 7.11:1, --blue-light 6.55:1, --field 6.45:1) */
+  --text-weak: #6B7684;   /* 흐린 글자: 흰 배경에서만 (4.62:1, 회색·연파랑 배경에서는 4.5:1 미만) */
+  --line: #E5E8EB;        /* 구분선 */
+  --line-strong: #8B95A1; /* 입력칸 테두리 (흰 배경에서 대비 3.04:1, 입력칸 경계는 3:1 이상 필요) */
+  --red: #D92D20;         /* 오류 글자 (흰 배경에서 대비 4.83:1) */
+  --red-dark: #B42318;    /* 연빨강 배경 위 오류 글자 (5.92:1) */
+  --red-light: #FEF0EF;   /* 잘못된 칸·오류 상자 배경 */
+  --orange: #B54708;      /* Caps Lock 안내 글자 (연주황 배경 5.06:1) */
+  --orange-light: #FFF6E5;/* Caps Lock 안내 배경 */
+  --hover: #F2F4F6;       /* 회색 바탕 (입력칸) */
+  --bg: #F4F6F9;          /* 연회색 배경 (표 머리칸, 데모 안내 상자) */
+
+  /* 이 페이지에서만 쓰는 값 */
+  --field: var(--hover);  /* 입력칸 바탕: 토스처럼 연한 회색 */
+  --placeholder: #5F6B78; /* 입력칸의 예시 글자 (--field 위 4.93:1, --red-light 위 4.9:1) */
+}
+
+* {
+  box-sizing: border-box; /* width 안에 padding과 border까지 포함해서 계산 */
+}
+
+[hidden] {
+  display: none !important; /* hidden이 붙은 요소는 display를 따로 줬어도 확실히 숨김 */
+}
+
+html {
+  -webkit-text-size-adjust: 100%; /* 휴대폰을 가로로 돌려도 글자가 멋대로 커지지 않게 */
+}
+
+body {
+  margin: 0;                   /* 브라우저 기본 여백(8px) 제거 */
+  background-color: white;     /* 흰 바탕 */
+  color: var(--text);          /* 기본 글자색 */
+  font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; /* 맥·윈도우 기본 고딕체 */
+  font-size: 16px;
+  line-height: 1.5;
+  word-break: keep-all;        /* 한글은 낱말 중간에서 줄을 바꾸지 않음 */
+  overflow-wrap: break-word;   /* 그래도 넘치는 긴 글자(이메일 주소 등)는 줄을 바꿈 */
+}
+
+a {
+  color: var(--blue);          /* 링크는 파란 글자 (흰 배경 4.92:1) */
+  text-underline-offset: 3px;  /* 밑줄을 글자에서 살짝 띄움 */
+}
+
+a:hover {
+  color: var(--blue-dark);
+}
+
+/* 키보드(Tab)로 이동했을 때 지금 위치가 보이도록 파란 테두리 표시 */
+a:focus-visible,
+button:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* 화면이 바뀔 때 스크립트가 포커스를 옮기는 제목(tabindex="-1")은 키보드로 왔을 때만 테두리 표시 */
+[tabindex="-1"]:focus {
+  outline: none;
+}
+
+[tabindex="-1"]:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 4px;
+  border-radius: 6px;
+}
+
+/* 화면에는 안 보이고 화면 낭독기만 읽는 글자 */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.icon {
+  flex-shrink: 0;              /* 아이콘이 찌그러지지 않게 */
+}
+
+.noscript {                    /* JavaScript가 꺼져 있을 때 맨 위 안내 */
+  margin: 0;
+  padding: 14px 20px;
+  background-color: var(--red-light);
+  color: var(--red-dark);      /* 5.92:1 */
+  font-weight: 600;
+  text-align: center;
+}
+
+/* ===== 전체 배치: 휴대폰은 위에서 아래로 한 줄 (넓은 화면은 맨 아래 @media에서 두 칸) ===== */
+.layout {
+  display: flex;
+  flex-direction: column;      /* 로고 → 로그인 → 소개 → 바닥글 */
+  min-height: 100vh;           /* 내용이 짧아도 바닥글이 화면 맨 아래에 */
+}
+
+.top-bar {
+  padding: 18px 20px 0;
+}
+
+.brand {
+  display: inline-flex;        /* 로고 그림과 글자를 가로로 */
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--text);
+  font-size: 18px;
+  font-weight: 800;            /* 아주 굵게 */
+}
+
+.brand img {
+  display: block;
+}
+
+.auth {
+  flex: 1 0 auto;              /* 남는 높이를 차지해서 바닥글을 아래로 밀어 냄 */
+  padding: 20px 20px 48px;
+}
+
+.auth-inner {
+  max-width: 420px;            /* 입력칸이 너무 길어지지 않게 */
+  margin: 0 auto;              /* 가운데 정렬 */
+}
+
+/* ===== 화면 바꾸기 (로그인 | 회원가입) ===== */
+.view-switch ul {
+  display: flex;
+  margin: 0 0 32px;
+  padding: 0;
+  list-style: none;                    /* 목록 점 없앰 */
+  border-bottom: 1px solid var(--line); /* 두 링크 아래 가는 선 */
+}
+
+.view-switch li {
+  flex: 1;                             /* 두 링크가 반씩 */
+}
+
+.view-switch a {
+  display: block;
+  margin-bottom: -1px;                 /* 아래 선 위에 파란 막대가 겹치게 */
+  padding: 14px 8px 12px;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  color: var(--text-sub);              /* 고르지 않은 화면: 회색 글자 (7.11:1) */
+  font-size: 16px;
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+}
+
+.view-switch a:hover {
+  color: var(--text);
+}
+
+.view-switch a[aria-current="page"] {  /* 지금 보고 있는 화면: 진한 글자 + 파란 막대 (색만으로 알리지 않게 굵기도 바꿈) */
+  border-bottom-color: var(--blue);
+  color: var(--text);
+  font-weight: 800;
+}
+
+/* ===== 제목과 안내 ===== */
+.auth h1 {
+  margin: 0 0 8px;
+  font-size: 28px;
+  font-weight: 800;            /* 토스처럼 크고 굵은 제목 */
+  line-height: 1.3;
+  letter-spacing: -0.02em;     /* 큰 글자는 자간을 살짝 좁혀야 단단해 보임 */
+}
+
+.lead {
+  margin: 0 0 28px;
+  color: var(--text-sub);
+  font-size: 16px;
+  line-height: 1.6;
+}
+
+/* 안내 띠: 데모 모드, 로그인 만료·탈퇴 완료 안내 */
+.notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0 0 24px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background-color: var(--blue-light);
+  color: var(--text-sub);              /* 6.55:1 */
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.notice .icon {
+  margin-top: 1px;
+  color: var(--blue);
+}
+
+.notice-text {
+  margin: 0;
+}
+
+.notice-text p {
+  margin: 0;
+}
+
+.notice strong {
+  color: var(--text);
+}
+
+.text-btn {                            /* 글자처럼 생긴 버튼 (데모 계정 넣기) */
+  margin: 4px 0 0;
+  padding: 6px 0;                      /* 누르는 범위를 위아래로 넓힘 */
+  border: none;
+  background: none;
+  color: var(--blue);                  /* 연파랑 배경 위 4.53:1 */
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.text-btn:hover {
+  color: var(--blue-dark);
+}
+
+/* ===== 폼 ===== */
+.form {
+  margin: 0;
+}
+
+.form-note {
+  margin: 0 0 20px;
+  color: var(--text-weak);             /* 흰 배경 4.62:1 */
+  font-size: 13px;
+}
+
+/* 서버 오류 상자 (role="alert"): 비어 있어도 요소는 남겨 둬야 화면 낭독기가 새 문장을 읽어 줌 */
+.form-error {
+  position: relative;
+  margin: 0 0 20px;
+  padding: 14px 16px 14px 44px;        /* 왼쪽은 아이콘 자리 */
+  border-radius: 12px;
+  background-color: var(--red-light);
+  color: var(--red-dark);              /* 연빨강 배경 위 5.92:1 */
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.6;
+}
+
+.form-error:empty {
+  margin: 0;                           /* 비어 있으면 자리만 없앰 */
+  padding: 0;
+}
+
+.form-error:not(:empty)::before {      /* 느낌표 아이콘 (글자도 함께 있어서 색만으로 알리지 않음) */
+  content: "";
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  width: 18px;
+  height: 18px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18'%3E%3Ccircle cx='9' cy='9' r='9' fill='%23B42318'/%3E%3Cpath d='M9 4.6v5.2' stroke='white' stroke-width='2' stroke-linecap='round'/%3E%3Ccircle cx='9' cy='13.1' r='1.2' fill='white'/%3E%3C/svg%3E") no-repeat center / contain;
+}
+
+.field {
+  margin: 0 0 20px;
+}
+
+.field-label {
+  display: block;
+  margin: 0 0 8px;
+  padding: 0;
+  color: var(--text-sub);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.req {
+  margin-left: 2px;
+  color: var(--red);                   /* 필수 표시(*) — 화면 낭독기는 required 속성으로 알려 줌 */
+}
+
+.input {
+  display: block;
+  width: 100%;
+  height: 56px;                        /* 손가락으로 누르기 좋은 높이 */
+  margin: 0;
+  padding: 0 16px;
+  border: 1px solid var(--line-strong); /* 흰 배경과의 경계 대비 3.04:1 */
+  border-radius: 12px;
+  background-color: var(--field);      /* 토스처럼 연회색으로 채운 칸 */
+  color: var(--text);
+  font-family: inherit;                /* input은 글꼴을 물려받지 않아서 지정 */
+  font-size: 17px;                     /* 16px 이상이어야 아이폰에서 입력할 때 화면이 확대되지 않음 */
+  transition: background-color 0.15s, border-color 0.15s;
+}
+
+.input::placeholder {
+  color: var(--placeholder);           /* 예시 글자 (4.93:1) */
+  opacity: 1;                          /* Firefox가 예시 글자를 더 흐리게 만들지 않게 */
+}
+
+.input:hover {
+  border-color: var(--text-sub);
+}
+
+/* 잘못 입력한 칸: 빨간 테두리 (대시보드 card_style.css의 .field input[aria-invalid="true"]와 같음, 아래 오류 문장과 함께) */
+.input[aria-invalid="true"] {
+  border-color: var(--red);
+}
+
+/* 입력 중인 칸: 파란 테두리 + 흰 바탕 (위의 '잘못됨'보다 뒤에 둬서, 고치는 동안에는 대시보드처럼 파란 테두리) */
+.input:focus {
+  border-color: var(--blue);
+  outline: 2px solid var(--blue);
+  outline-offset: 0;
+  background-color: white;
+}
+
+.input::-ms-reveal {
+  display: none;                       /* Edge가 따로 붙이는 비밀번호 보기 단추 숨김 (우리 단추와 겹치지 않게) */
+}
+
+.field-help {
+  margin: 6px 0 0;
+  color: var(--text-weak);             /* 흰 배경 4.62:1 */
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+/* 입력칸 오류 문장: 대시보드(card_style.css)의 .field-error와 같은 모양 — 칸 바로 아래 작은 빨간 글자.
+   무엇이 잘못됐는지 글로 알려 주므로 색만으로 알리지 않음 (비어 있으면 자리도 차지하지 않음) */
+.field-error {
+  margin: 6px 0 0;
+  color: var(--red);                   /* 흰 배경 4.83:1 */
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.field-error:empty {
+  display: none;
+}
+
+.error-link {                          /* 오류 문장 뒤의 링크 (이 이메일로 로그인하기) */
+  display: inline-block;               /* 두 줄로 쪼개지지 않고 한 덩어리로 줄을 바꿈 (누르기 쉽게) */
+  color: var(--blue);
+  font-weight: 600;                    /* 대시보드 안내 문구 속 링크와 같은 굵기 */
+}
+
+/* 비밀번호 확인이 맞았을 때 (오류 문장과 같은 자리·크기, 파란 글자) */
+.field-ok {
+  margin: 6px 0 0;
+  color: var(--blue);                  /* 4.92:1 */
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.field-ok:empty {
+  display: none;
+}
+
+/* Caps Lock 안내 (role="status"): 비어 있을 때도 요소는 남겨 둬야 켜졌을 때 화면 낭독기가 읽어 줌 */
+.caps-hint {
+  display: table;                      /* 글자 길이만큼만 차지하는 작은 띠 */
+  margin: 6px 0 0;
+  padding: 4px 10px;
+  border-radius: 8px;
+  background-color: var(--orange-light);
+  color: var(--orange);                /* 5.06:1 */
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.caps-hint:empty {
+  margin: 0;                           /* 꺼져 있으면 자리를 차지하지 않음 */
+  padding: 0;
+}
+
+/* ----- 비밀번호 칸 + 보기 단추 ----- */
+.pw-box {
+  position: relative;                  /* 보기 단추를 칸 오른쪽 안에 띄우는 기준 */
+}
+
+.pw-box .input {
+  padding-right: 60px;                 /* 글자가 보기 단추 밑으로 들어가지 않게 */
+}
+
+.pw-toggle {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;                         /* 손가락으로 누르기 좋은 크기 */
+  height: 44px;
+  margin-top: -22px;                   /* 세로 가운데 */
+  padding: 0;
+  border: none;
+  border-radius: 10px;
+  background: none;
+  color: var(--text-sub);              /* 회색 칸 위 6.45:1 */
+  cursor: pointer;
+}
+
+.pw-toggle:hover {
+  background-color: rgba(25, 31, 40, 0.06);
+  color: var(--text);
+}
+
+.pw-toggle:focus-visible {
+  outline-offset: -2px;                /* 칸 안에서 테두리가 보이게 */
+}
+
+.pw-toggle .icon-eye-off,
+.pw-toggle[aria-pressed="true"] .icon-eye {
+  display: none;                       /* 평소엔 눈, 보이는 중이면 빗금 친 눈 */
+}
+
+.pw-toggle[aria-pressed="true"] .icon-eye-off {
+  display: block;
+}
+
+/* ----- 비밀번호 규칙 체크 ----- */
+.pw-rules {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--text-weak);             /* 아직 못 맞춘 규칙 (4.62:1) */
+  font-size: 13px;                     /* 안내·오류 문장과 같은 크기 */
+}
+
+.pw-rule {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.pw-rule .icon circle {
+  fill: none;                          /* 못 맞춘 규칙: 빈 동그라미 */
+  stroke: currentColor;
+  stroke-width: 1.5;
+}
+
+.pw-rule .icon path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.pw-rule.is-ok {
+  color: var(--blue);                  /* 맞춘 규칙: 파란 글자 (4.92:1) */
+  font-weight: 700;
+}
+
+.pw-rule.is-ok .icon circle {
+  fill: var(--blue);                   /* 맞춘 규칙: 채운 동그라미 (모양도 바뀌어서 색만으로 알리지 않음) */
+  stroke: var(--blue);
+}
+
+.pw-rule.is-ok .icon path {
+  stroke: white;
+}
+
+/* ----- 체크박스 ----- */
+.check {
+  display: flex;
+  align-items: flex-start;             /* 체크박스를 첫 줄에 맞춤 */
+  gap: 10px;
+  padding: 10px 0;                     /* 누르는 범위를 위아래로 넓힘 */
+  color: var(--text);
+  font-size: 15px;
+  line-height: 1.5;
+  cursor: pointer;
+}
+
+.check input {
+  flex-shrink: 0;
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  accent-color: var(--blue);           /* 체크박스를 파란색으로 */
+  cursor: pointer;
+}
+
+.check input:focus-visible {
+  outline: 2px solid var(--blue);      /* 키보드로 이동하면 파란 테두리 */
+  outline-offset: 2px;
+}
+
+.check input[aria-invalid="true"] {
+  outline: 2px solid var(--red);       /* 동의가 필요한 칸 (아래 오류 문장과 함께) */
+  outline-offset: 2px;
+}
+
+.check input[aria-invalid="true"]:focus-visible {
+  outline: 3px solid var(--blue);      /* 오류 칸에 포커스가 와도 지금 위치가 보이게 */
+}
+
+.remember {
+  margin: -4px 0 24px;
+}
+
+.remember .field-help {
+  margin: 0 0 0 32px;                  /* 체크박스 글자 줄에 맞춤 */
+}
+
+/* ----- 약관 동의 ----- */
+.agree {
+  min-width: 0;                        /* fieldset이 표 때문에 넓어지지 않게 */
+  margin: 4px 0 28px;
+  padding: 0;
+  border: none;                        /* fieldset 기본 테두리 없앰 */
+}
+
+.check-all {
+  padding: 16px;
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  transition: background-color 0.15s, border-color 0.15s;
+}
+
+.check-all:has(input:checked) {        /* 전체 동의를 누르면 파란 테두리 + 연파랑 바탕 */
+  border-color: var(--blue);
+  background-color: var(--blue-light);
+}
+
+.check-all strong {
+  display: block;
+  font-size: 16px;
+}
+
+.check-sub {
+  display: block;
+  margin-top: 2px;
+  color: var(--text-sub);              /* 흰 바탕 7.11:1, 연파랑 바탕 6.55:1 */
+  font-size: 13px;
+}
+
+.agree-list {
+  margin: 8px 0 0;
+  padding: 0 0 0 4px;
+  list-style: none;
+}
+
+.agree-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;      /* 동의 글자는 왼쪽, 보기 링크는 오른쪽 */
+  gap: 12px;
+}
+
+.tag {
+  font-weight: 700;
+}
+
+.tag-req {
+  color: var(--blue);                  /* [필수] 4.92:1 */
+}
+
+.tag-opt {
+  color: var(--text-sub);              /* [선택] 7.11:1 */
+}
+
+.agree-link {
+  display: inline-flex;                /* '보기' 글자와 새 창 아이콘을 가로로 */
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+  padding: 10px 0;                     /* 누르는 범위를 위아래로 넓힘 */
+  color: var(--text-sub);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.agree-link:hover {
+  color: var(--text);
+}
+
+.agree-detail {
+  margin: 0 0 10px 32px;               /* 체크박스 글자 줄에 맞춤 */
+}
+
+.agree-table {
+  width: 100%;
+  border-collapse: collapse;           /* 칸 테두리를 한 줄로 */
+  color: var(--text-sub);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.agree-table th,
+.agree-table td {
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+
+.agree-table th {
+  background-color: var(--bg);         /* 머리칸 회색 (글자 6.57:1) */
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.agree-table strong {
+  color: var(--text);                  /* 보유 기간은 눈에 띄게 굵고 진하게 */
+}
+
+.agree-note {
+  margin: 6px 0 0;
+  color: var(--text-weak);             /* 흰 배경 4.62:1 */
+  font-size: 13px;
+}
+
+/* ----- 주요 버튼 ----- */
+.btn-primary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 56px;                    /* 크고 누르기 쉬운 버튼 */
+  margin: 8px 0 0;
+  padding: 14px 20px;
+  border: none;
+  border-radius: 14px;
+  background-color: var(--blue);
+  color: white;                        /* 4.92:1 */
+  font-family: inherit;                /* button은 글꼴을 물려받지 않아서 지정 */
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.4;
+  text-align: center;
+  text-decoration: none;               /* 링크로 만든 버튼도 밑줄 없음 */
+  cursor: pointer;
+  transition: background-color 0.15s;
+}
+
+.btn-primary:hover {
+  background-color: var(--blue-dark);
+  color: white;
+}
+
+.btn-primary:focus-visible {
+  outline: 3px solid var(--blue);      /* 파란 버튼 바깥에 띄운 파란 테두리 */
+  outline-offset: 3px;
+  border-radius: 14px;
+}
+
+.btn-primary:disabled {
+  cursor: progress;                    /* 보내는 중: 모래시계 커서 (버튼 색은 그대로) */
+}
+
+/* 보내는 중일 때만 보이는 빙글빙글 표시 (글자도 '…하는 중'으로 바뀜) */
+.spinner {
+  display: none;
+  width: 18px;
+  height: 18px;
+  border: 2.5px solid rgba(255, 255, 255, 0.45);
+  border-top-color: white;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+.btn-primary[aria-busy="true"] .spinner {
+  display: block;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* 로그인 만료로 저장하지 못한 변경이 이 탭에 남아 있다는 안내 (차분한 회색 상자) */
+.stash-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;      /* 안내 글은 왼쪽, 지우기는 오른쪽 (좁으면 다음 줄) */
+  gap: 4px 12px;
+  margin: 16px 0 0;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background-color: var(--bg);
+  color: var(--text-sub);              /* 연회색 배경 6.57:1 */
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.stash-text {
+  flex: 1 1 220px;
+  margin: 0;
+}
+
+.stash-note .text-btn {
+  margin: 0;                           /* 파란 글자 버튼 (연회색 배경 4.55:1) */
+}
+
+.sub-help {                            /* 비밀번호를 잊었을 때 */
+  margin: 20px 0 0;
+  color: var(--text-sub);
+  font-size: 14px;
+  text-align: center;
+}
+
+/* ===== 서비스 소개 (휴대폰에서는 로그인 아래, 넓은 화면에서는 왼쪽 칸) ===== */
+.intro {
+  background-color: var(--blue-light);
+}
+
+.intro-inner {
+  padding: 36px 20px;
+}
+
+.intro-brand,
+.intro-sample {
+  display: none;                       /* 휴대폰: 로고는 맨 위에 있고, 명함 예시는 생략 */
+}
+
+.intro-title {
+  max-width: 420px;
+  margin: 0 auto 20px;
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 1.4;
+  letter-spacing: -0.02em;
+}
+
+.intro-points {
+  display: grid;
+  gap: 16px;
+  max-width: 420px;
+  margin: 0 auto;
+  padding: 0;
+  list-style: none;
+}
+
+.intro-points li {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  color: var(--text-sub);              /* 연파랑 배경 6.55:1 */
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.intro-points strong {
+  display: block;
+  color: var(--text);
+  font-size: 16px;
+}
+
+.point-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background-color: white;
+  color: var(--blue);                  /* 흰 바탕 위 파란 아이콘 */
+}
+
+/* ===== 바닥글 ===== */
+.site-footer {
+  padding: 20px 20px 32px;
+  color: var(--text-weak);             /* 흰 배경 4.62:1 */
+  font-size: 13px;
+  text-align: center;
+}
+
+.footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  margin: 0 0 4px;
+  padding: 0;
+  list-style: none;
+}
+
+.footer-links li {
+  display: flex;
+  align-items: center;
+}
+
+.footer-links li + li::before {        /* 링크 사이 작은 점 (글자가 아니라 화면 낭독기가 읽지 않음) */
+  content: "";
+  width: 3px;
+  height: 3px;
+  margin: 0 8px;
+  border-radius: 50%;
+  background-color: var(--line-strong);
+}
+
+.footer-links a {
+  display: inline-block;
+  padding: 6px 2px;                    /* 누르는 범위 24px 이상 */
+  color: var(--text-sub);
+  text-decoration: none;
+}
+
+.footer-links a:hover {
+  color: var(--text);
+  text-decoration: underline;
+}
+
+.copyright {
+  margin: 0;
+}
+
+/* ===== 아주 좁은 화면 (320px 등) ===== */
+@media (max-width: 359px) {
+  .auth,
+  .intro-inner,
+  .site-footer {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+
+  .agree-detail {
+    margin-left: 0;                    /* 표가 너무 좁아지지 않게 왼쪽 들여쓰기 없앰 */
+  }
+
+  .agree-table th,
+  .agree-table td {
+    padding: 6px;
+  }
+}
+
+/* ===== 넓은 화면 (960px 이상): 왼쪽 소개 + 오른쪽 로그인·회원가입 ===== */
+@media (min-width: 960px) {
+  .layout {
+    display: grid;
+    grid-template-columns: minmax(420px, 5fr) minmax(0, 6fr); /* 왼쪽 소개가 조금 좁게 */
+    grid-template-rows: 1fr auto;
+    grid-template-areas:
+      "intro main"
+      "intro footer";
+  }
+
+  .top-bar {
+    display: none;                     /* 로고는 왼쪽 소개 칸에 있음 */
+  }
+
+  .auth {
+    grid-area: main;
+    padding: clamp(48px, 11vh, 120px) 48px 48px; /* 두 화면의 제목이 같은 높이에서 시작하게 위쪽 정렬 */
+  }
+
+  .auth h1 {
+    font-size: 32px;
+  }
+
+  .site-footer {
+    grid-area: footer;
+  }
+
+  /* 소개 칸: 연파랑 바탕은 왼쪽 칸 전체(페이지 끝까지)에 깔고, */
+  .intro {
+    grid-area: intro;
+  }
+
+  /* 안의 내용은 화면 높이만큼 왼쪽에 붙어 있음 (회원가입처럼 긴 화면을 내려도 그대로 보임) */
+  .intro-inner {
+    position: sticky;
+    top: 0;
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    min-height: 640px;
+    overflow: hidden;                  /* 아래로 넘치는 명함 예시는 잘라서 '올라오는' 모양으로 */
+    padding: 40px clamp(32px, 5vw, 72px) 0;
+  }
+
+  .intro-brand {
+    display: inline-flex;
+    align-self: flex-start;
+    font-size: 20px;
+  }
+
+  .intro-title {
+    max-width: none;
+    margin: clamp(32px, 8vh, 88px) 0 28px;
+    font-size: clamp(30px, 2.6vw, 38px);
+    line-height: 1.35;
+  }
+
+  .intro-points {
+    max-width: none;
+    margin: 0;
+  }
+
+  .intro-sample {
+    display: flex;
+    flex: 1 1 auto;                    /* 남은 높이를 차지하고 */
+    justify-content: center;
+    min-height: 0;                     /* 모자라면 줄어들어서 명함 아래쪽이 가려짐 */
+    padding-top: 40px;
+    /* 가려지는 곳이 버튼 한가운데처럼 '잘린' 모양이 되지 않게, 보이는 칸의 아래 120px을 서서히 투명하게 (명함이 아래로 녹아드는 모양) */
+    -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 120px), transparent);
+    mask-image: linear-gradient(to bottom, #000 calc(100% - 120px), transparent);
+  }
+
+  .intro-sample .mcard {
+    flex-shrink: 0;
+    border-radius: 28px 28px 0 0;      /* 아래가 잘리므로 위쪽만 둥글게 */
+    overflow: hidden;                  /* 커버의 모서리도 둥글게 잘림 */
+    box-shadow: 0 24px 56px rgba(0, 49, 128, 0.16), 0 4px 12px rgba(0, 49, 128, 0.08);
+  }
+}
+
+/* 넓지만 키가 작은 화면(노트북 등): 명함 예시가 조금만 보이면 어색하므로 빼고 글만 보여 줌 */
+@media (min-width: 960px) and (max-height: 740px) {
+  .intro-sample {
+    display: none;
+  }
+}
+
+/* ===== 움직임 줄이기를 켠 사용자: 애니메이션·전환 효과를 끔 ===== */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
