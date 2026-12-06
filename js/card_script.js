@@ -1,10 +1,10 @@
 // ===== 온라인 명함 대시보드 (card.html) =====
 // 차례
-//    1. 공용 도우미          6. 명함 제작        11. 개인정보
-//    2. 명함 저장소          7. QR 공유          12. 기업 일괄 등록
-//    3. 메뉴 바(화면 바꾸기)  8. 포트폴리오        13. 계정
-//    4. 통계 숫자와 그래프    9. 검색·AI 노출      14. 서버 연결 (로그인 만료·저장 표시·인터넷 끊김)
-//    5. 홈                 10. 통계            15. 처음 열 때
+//    1. 공용 도우미          6. 명함 제작        11. 기업 일괄 등록
+//    2. 명함 저장소          7. QR 공유          12. 계정
+//    3. 메뉴 바(화면 바꾸기)  8. 포트폴리오        13. 서버 연결 (로그인 만료·저장 표시·인터넷 끊김)
+//    4. 통계 숫자와 그래프    9. 통계             14. 처음 열 때
+//    5. 홈                 10. 개인정보
 // api_script.js(API) → template_script.js(renderCard, encodeCard, 파일 보관함 등)를 먼저 불러온 뒤에 실행된다.
 //
 // 두 가지 모드 (처음 열 때 API.detect()로 한 번 정함)
@@ -68,7 +68,7 @@ function longDate(date) {             // '11월 27일 (목)' (말풍선·표)
   return (date.getMonth() + 1) + '월 ' + date.getDate() + '일 (' + WEEKDAYS[date.getDay()] + ')';
 }
 
-function nowStamp() {                 // '2026.11.27 14:05' (동의 기록)
+function nowStamp() {                 // '2026.11.27 14:05' (내 데이터 내려받기 시각)
   return today() + ' ' + clockText(new Date());
 }
 
@@ -298,6 +298,47 @@ function setStatus(node, text, isError) {
   node.classList.toggle('is-error', Boolean(isError));
 }
 
+// 화면 낭독기에 한 문장 읽어 주기 (card.html의 #srLive: 화면에는 안 보이고 늘 문서에 있는 role="status")
+// 숨겨 뒀다가 보여 주는 알림 칸은 보이는 순간 넣은 글자를 화면 낭독기가 놓칠 수 있어서 이곳으로 따로 알림
+let liveTimer = null;    // 조금 뒤에 문장을 넣는 타이머 (기다리는 중이면 null이 아님)
+let liveText = '';       // 곧 읽어 줄 문장 (0.1초 안에 여러 번 오면 이어 붙여서 하나도 빠뜨리지 않음)
+function announceLive(text) {
+  const live = document.getElementById('srLive');      // 화면에 안 보이는 알림 자리
+  if (!text) return;                                   // 읽어 줄 글자가 없으면 할 일 없음
+  liveText = liveTimer && liveText !== text ? liveText + ' ' + text : text; // 아직 못 읽은 문장이 있으면 뒤에 이어 붙임 (같은 문장은 한 번만)
+  clearTimeout(liveTimer);                               // 기다리던 타이머는 새로 맞춤
+  live.textContent = '';                                 // 같은 문장이 다시 와도 새 알림으로 읽게 먼저 비움
+  liveTimer = setTimeout(function () {
+    live.textContent = liveText;                         // 조금 뒤에 넣어야 '바뀐 글자'로 알아채고 읽어 줌
+    liveTimer = null;                                    // 다 읽어 줬으니 다음 알림은 새로 시작
+  }, 100);
+}
+
+// 단계 표시(ol.steps)의 한 칸: n번째 단계를 지금 단계(now)에 맞춰 표시 (명함 제작·기업 일괄 등록이 함께 씀)
+//   지금 단계: current + aria-current="step" (화면 낭독기가 '현재 단계'라고 읽음)
+//   끝난 단계: done + 번호 대신 체크 표시 (색만으로 구분하지 않게), 화면 낭독기는 '1 템플릿 선택 (완료)'처럼 읽음
+function setStepState(item, n, now) {
+  const done = n < now;                                  // 지금 단계보다 앞이면 끝난 단계
+  item.classList.toggle('current', n === now);           // 지금 단계 (파란 동그라미·굵은 글자)
+  item.classList.toggle('done', done);                   // 끝난 단계 (연파랑 동그라미)
+  if (n === now) {
+    item.setAttribute('aria-current', 'step');           // 화면 낭독기에 '현재 단계'라고 알림
+  } else {
+    item.removeAttribute('aria-current');
+  }
+  const num = item.querySelector('.step-num');
+  num.replaceChildren();                                 // 번호 동그라미를 새로 채움
+  if (done) {
+    icon(num, 'fa-solid fa-check');                      // 보이는 체크 표시 (장식)
+    el(num, 'span', 'sr-only', String(n));               // 화면 낭독기는 번호를 그대로 읽음
+  } else {
+    num.textContent = String(n);                         // 아직 안 한 단계·지금 단계는 번호
+  }
+  const mark = item.querySelector('.step-done');         // 화면 낭독기용 '(완료)' 글자
+  if (done && !mark) el(item, 'span', 'sr-only step-done', ' (완료)'); // 끝난 단계라고 글로도 알림
+  if (!done && mark) mark.remove();                      // 다시 앞 단계로 오면 지움
+}
+
 // 확인 창(<dialog>)을 띄우고, 확인을 누르면 true를 돌려줌 (취소·Esc는 false)
 //   job: 확인을 눌렀을 때 창을 닫기 전에 할 일 { run: Promise를 돌려주는 함수, busyText: '지우는 중…' } (서버 모드에서 씀)
 //        run이 끝나면 창이 닫히고, 실패하면 창 안에 이유를 보여 준 채로 열어 둔다 (다시 누르거나 취소할 수 있게)
@@ -394,10 +435,10 @@ const fileDialog = document.getElementById('fileDialog'); // 포트폴리오 파
 // (서버 모드의 saveCards는 바뀐 명함만 골라 서버로 보낸다: 아래 '서버에 명함 저장')
 const CARDS_KEY = 'onlineCards';    // 명함 목록을 저장할 때 쓰는 이름
 const OLD_CARD_KEY = 'onlineCard';  // 예전 버전(명함 한 장)이 쓰던 이름: 남아 있으면 목록으로 옮김
-const EDITABLE_KEYS = ['template', 'photo', 'name', 'title', 'company', 'intro', 'phone', 'email', 'sns', 'showPhone', 'searchable']; // 명함 제작 화면에서 고치는 항목
+const EDITABLE_KEYS = ['template', 'photo', 'name', 'title', 'company', 'intro', 'phone', 'email', 'sns', 'showPhone']; // 명함 제작 화면에서 고치는 항목
 const FIELD_NAMES = {               // 다른 기기에서 바뀐 항목을 알려 줄 때 쓰는 이름
   template: '템플릿', photo: '프로필 사진', name: '이름', title: '직함', company: '회사', intro: '한 줄 소개', phone: '휴대폰 번호', email: '이메일',
-  sns: 'SNS 주소', showPhone: '휴대폰 번호 공개', searchable: '검색 노출', showEmail: '이메일 공개', showSns: 'SNS 공개',
+  sns: 'SNS 주소', showPhone: '휴대폰 번호 공개', showEmail: '이메일 공개', showSns: 'SNS 공개',
   showPortfolio: '포트폴리오 공개', portfolio: '포트폴리오 자료', slug: '명함 주소'
 };
 const TEMPLATE_NAMES = {
@@ -407,7 +448,7 @@ const TEMPLATE_NAMES = {
 const MAX_WORKS = 6;                // 포트폴리오 자료 최대 개수 (명함 주소와 QR이 너무 길어지지 않게)
 
 let cards = [];          // 발행한 명함 목록 (최근에 만든 것이 앞)
-let selectedId = '';     // QR·포트폴리오·검색·개인정보 화면에서 고른 명함 id (화면끼리 같이 씀)
+let selectedId = '';     // QR·포트폴리오·개인정보 화면에서 고른 명함 id (화면끼리 같이 씀)
 let statsTarget = 'all'; // 통계 화면에서 고른 명함 ('all'이면 모든 명함)
 
 function newId() {       // 겹치지 않는 id: 지금 시각 + 무작위 글자
@@ -434,16 +475,14 @@ function writeJson(key, value) {
 function normalizeCard(card) {
   const result = Object.assign({
     id: newId(), template: 'basic', photo: '', name: '', title: '', company: '', intro: '', phone: '', email: '',
-    showPhone: true, showEmail: true, showSns: true, showPortfolio: true, searchable: true,
+    showPhone: true, showEmail: true, showSns: true, showPortfolio: true,
     publishedAt: today(), updatedAt: today()
   }, card);
+  delete result.searchable;                         // 예전 버전의 '검색 노출' 설정과 동의 기록 (지금은 쓰지 않음)
+  delete result.consents;
   result.photo = photoFileId(result.photo);        // 프로필 사진 파일 id (없거나 이상하면 '')
   result.sns = Array.isArray(card.sns) ? card.sns : [];
   result.portfolio = Array.isArray(card.portfolio) ? card.portfolio : [];
-  result.consents = Array.isArray(card.consents) ? card.consents : [];
-  if (result.consents.length === 0) {
-    result.consents.push({ on: result.searchable !== false, at: result.publishedAt }); // 발행할 때의 동의 상태
-  }
   return result;
 }
 
@@ -582,7 +621,7 @@ function fieldNames(keys) {
 
 // 알림 창에 보여 줄 값 (글자로만): 스위치는 켜짐/꺼짐, 템플릿은 이름, SNS는 주소, 긴 글은 30자에서 …로 줄임
 function shownValue(key, value) {
-  if (['showPhone', 'searchable', 'showEmail', 'showSns', 'showPortfolio'].includes(key)) return value !== false ? '켜짐' : '꺼짐';
+  if (['showPhone', 'showEmail', 'showSns', 'showPortfolio'].includes(key)) return value !== false ? '켜짐' : '꺼짐';
   if (key === 'photo') return value ? '사진 있음' : '사진 없음'; // 파일 id는 사람이 읽을 값이 아님
   let text = String(value || '').trim();
   if (key === 'template') text = TEMPLATE_NAMES[value] || text;
@@ -778,7 +817,6 @@ function publicData(card) {
       return file;
     });
   }
-  if (card.searchable === false) data.searchable = false;
   data.updatedAt = card.updatedAt;
   return data;
 }
@@ -797,19 +835,6 @@ function cardUrl(card) {
 function qrUrl(card) {
   if (API.isServer()) return card.slug ? API.cardUrl(card.slug, 'qr') : '';
   return cardUrl(card);
-}
-
-// 검색 노출 켜고 끄기: 바꿀 때마다 본인 동의 기록을 남김
-function setSearchable(card, on) {
-  if ((card.searchable !== false) === on) return;
-  card.searchable = on;
-  card.consents.push({ on: on, at: nowStamp() });
-  touch(card);
-  if (card.id === editingId) {          // 명함 제작 화면에서 같은 명함을 고치고 있으면 거기도 맞춤
-    draft.searchable = on;
-    searchableBox.checked = on;
-    updatePreview();
-  }
 }
 
 // 명함 지우기 (확인 창에서 '지우기'를 눌러야 지움)
@@ -838,8 +863,11 @@ function deleteCard(card) {
     dropUnusedPhoto(card.photo);                    // 데모 모드: 다른 명함이 안 쓰는 프로필 사진도 지움
     saveCards();
     refreshAll();
-    // 누른 버튼이 사라졌으니 목록 제목(명함이 없으면 화면 제목)으로 포커스를 옮김
-    const target = cards.length > 0 ? document.getElementById('cardListTitle') : document.querySelector('[data-page="home"] h1');
+    // 누른 버튼이 사라졌으니 지금 화면(홈·명함 리스트)의 목록 제목으로, 명함이 없으면 그 화면 제목으로 포커스를 옮김
+    const page = currentPage() === 'cards' ? 'cards' : 'home';
+    const target = cards.length > 0
+      ? document.getElementById(page === 'cards' ? 'cardRowsTitle' : 'cardListTitle')
+      : document.querySelector('[data-page="' + page + '"] h1');
     target.focus();
   });
 }
@@ -887,7 +915,6 @@ function refreshAll() {
   renderHome();
   renderQrPage();
   renderPortfolioPage();
-  renderSearchPage();
   renderStatsPage();
   renderPrivacyPage();
   updateCardLimit();
@@ -1052,20 +1079,33 @@ document.querySelector('[data-skip]').addEventListener('click', function (event)
 });
 
 // ----- 휴대폰 가로 메뉴: 고른 메뉴를 가운데로, 더 있으면 가장자리를 흐리게 -----
+// (넓은 화면에서 창이 낮아 세로 메뉴가 스크롤될 때는 고른 메뉴가 메뉴 칸 안에 보이게만 함)
 function centerMenuLink(id) {
   const link = menu.querySelector('a[href="#' + id + '"]');
-  if (!link || menu.scrollWidth <= menu.clientWidth) return;        // 넓은 화면(세로 메뉴)이면 할 일 없음
-  menu.scrollLeft = link.offsetLeft - (menu.clientWidth - link.offsetWidth) / 2;
+  if (link && menu.scrollHeight > menu.clientHeight + 1) {           // 세로 메뉴가 넘칠 때 (낮은 창)
+    const box = menu.getBoundingClientRect();
+    const linkBox = link.getBoundingClientRect();
+    if (linkBox.top < box.top) menu.scrollTop -= box.top - linkBox.top + 8;                 // 위로 가려졌으면 위로
+    else if (linkBox.bottom > box.bottom) menu.scrollTop += linkBox.bottom - box.bottom + 8; // 아래로 가려졌으면 아래로
+  }
+  if (link && menu.scrollWidth > menu.clientWidth) {                 // 가로 메뉴가 넘칠 때 (휴대폰)
+    menu.scrollLeft = link.offsetLeft - (menu.clientWidth - link.offsetWidth) / 2;
+  }
   updateMenuFade();
 }
 
-// 옆으로 더 넘길 메뉴가 있는 쪽을 흐리게 (data-fade: 'left', 'right', 'both' → card_style.css)
+// 더 넘길 메뉴가 있는 쪽을 표시 → card_style.css가 그쪽 가장자리를 흐리게(휴대폰 가로 메뉴) 또는 그림자(넓은 화면 세로 메뉴)
+//   data-fade: 'left', 'right', 'both' (가로) / data-vfade: 'top', 'bottom', 'both' (세로)
 function updateMenuFade() {
   const left = menu.scrollLeft > 4;
   const right = menu.scrollLeft + menu.clientWidth < menu.scrollWidth - 4;
   menu.dataset.fade = left && right ? 'both' : left ? 'left' : right ? 'right' : '';
+  const up = menu.scrollTop > 4;                                     // 위로 올릴 메뉴가 있음
+  const down = menu.scrollTop + menu.clientHeight < menu.scrollHeight - 4; // 아래로 내릴 메뉴가 있음
+  menu.dataset.vfade = up && down ? 'both' : up ? 'top' : down ? 'bottom' : '';
 }
 menu.addEventListener('scroll', updateMenuFade, { passive: true });
+if (window.ResizeObserver) new ResizeObserver(updateMenuFade).observe(menu); // 불러오기가 끝나 메뉴가 보이거나 창 높이가 바뀌면 다시 계산
 
 // 키보드(Tab)로 메뉴를 옮겨 다닐 때도 포커스 받은 메뉴를 가운데로 (흐린 가장자리나 화면 밖에 있지 않게)
 menu.addEventListener('focusin', function (event) {
@@ -1087,19 +1127,23 @@ window.addEventListener('resize', function () {
 // ----- 휴대폰 '전체 메뉴' 창: 메뉴 9개를 묶음(내 명함·관리·기업·설정)별로 -----
 const menuSheet = document.getElementById('menuSheet');
 
-// .menu의 묶음 제목과 링크를 그대로 옮겨 창 안의 목록을 만듦 (처음 한 번)
+// .menu의 묶음 제목(.menu-title)과 묶음 목록(ul.menu-list)의 링크를 그대로 옮겨 창 안의 목록을 만듦 (처음 한 번)
 function buildMenuSheet() {
   const nav = document.getElementById('menuSheetNav');
-  let list = null;
-  Array.from(menu.children).forEach(function (node) {
+  let title = null;                                      // 바로 앞의 묶음 제목 (목록 이름으로 연결)
+  Array.from(menu.children).forEach(function (node, index) {
     if (node.classList.contains('menu-title')) {
-      el(nav, 'h3', 'sheet-group', node.textContent);  // 묶음 제목
-      list = null;
+      title = el(nav, 'h3', 'sheet-group', node.textContent); // 묶음 제목
+      title.id = 'sheetGroup' + index;                   // 아래 목록이 이 제목을 이름으로 씀
       return;
     }
-    if (node.tagName !== 'A') return;
-    if (!list) list = el(nav, 'ul', 'sheet-list');
-    el(list, 'li').appendChild(node.cloneNode(true));   // 아이콘과 글자를 그대로 복사
+    if (node.tagName !== 'UL') return;
+    const list = el(nav, 'ul', 'sheet-list');
+    if (title) list.setAttribute('aria-labelledby', title.id); // 화면 낭독기: '내 명함 목록, 3개 항목'
+    title = null;
+    node.querySelectorAll('a').forEach(function (link) {
+      el(list, 'li').appendChild(link.cloneNode(true)); // 아이콘과 글자를 그대로 복사
+    });
   });
 }
 buildMenuSheet();
@@ -1236,18 +1280,13 @@ function dayStats(card, date) {
   const base = 8 + (hashText(card.id) % 12);                     // 명함마다 다른 평소 조회수 (8~19회)
   const weekend = date.getDay() === 0 || date.getDay() === 6;   // 주말에는 덜 봄
   const views = Math.round(base * (weekend ? 0.55 : 1) * (0.6 + rand(0) * 0.8));
-  const searchOn = card.searchable !== false;                    // 검색 노출을 끄면 검색·AI 유입은 0
   const qr = part(0.38, 0.12, 1);
-  const search = searchOn ? part(0.12, 0.08, 2) : 0;
-  const ai = searchOn ? part(0.05, 0.05, 3) : 0;
   const phoneOn = Boolean(card.phone) && card.showPhone !== false;
 
   return {
     views: views,
     qr: qr,
-    search: search,
-    ai: ai,
-    link: Math.max(0, views - qr - search - ai),                 // 나머지는 링크 공유로 들어옴
+    link: Math.max(0, views - qr),                               // 나머지는 링크 공유로 들어옴
     saves: part(0.12, 0.08, 4),                                  // 연락처 저장
     call: phoneOn ? part(0.04, 0.04, 5) : 0,                     // 공개하지 않은 버튼은 누를 수 없으니 0
     sms: phoneOn ? part(0.02, 0.03, 6) : 0,
@@ -1257,7 +1296,7 @@ function dayStats(card, date) {
   };
 }
 
-const STAT_KEYS = ['views', 'qr', 'link', 'search', 'ai', 'saves', 'call', 'sms', 'email', 'sns', 'works'];
+const STAT_KEYS = ['views', 'qr', 'link', 'saves', 'call', 'sms', 'email', 'sns', 'works'];
 
 // 여러 명함의 기간 통계: endOffset일 전에 끝나는 days일 동안 (endOffset이 0이면 오늘까지)
 function periodStats(list, days, endOffset) {
@@ -1357,17 +1396,14 @@ function renderRankList(list, items, unit) {
   const total = items.reduce(function (sum, item) {
     return sum + item.value;
   }, 0);
-  const max = Math.max.apply(null, items.map(function (item) {
-    return item.value;
-  }).concat(1));
   items.forEach(function (item) {
     const row = el(list, 'li', 'rank-item');
     el(row, 'span', 'rank-name', item.label);
     const track = el(row, 'span', 'rank-track');
     track.setAttribute('aria-hidden', 'true');             // 막대는 모양뿐, 숫자는 옆 글자로 읽음
-    el(track, 'span', 'rank-fill').style.width = (item.value / max * 100) + '%';
-    const share = total > 0 ? Math.round(item.value / total * 100) : 0;
-    el(row, 'span', 'rank-value', formatNumber(item.value) + unit + ' · ' + share + '%');
+    const percent = total > 0 ? item.value / total * 100 : 0; // 전체에서 차지하는 비율
+    el(track, 'span', 'rank-fill').style.width = percent + '%'; // 막대 길이도 옆 글자의 %와 같은 기준(전체 대비)으로 (25%면 막대도 4분의 1)
+    el(row, 'span', 'rank-value', formatNumber(item.value) + unit + ' · ' + Math.round(percent) + '%');
   });
 }
 
@@ -1437,8 +1473,12 @@ function setChart(figure, points, title) {
   const peak = points.reduce(function (best, point) {
     return point.value > best.value ? point : best;
   }, points[0]);
-  plot.setAttribute('aria-label', title + ' 막대그래프. 합계 ' + formatNumber(total) + '회, 가장 많은 때는 ' +
-    peak.long + ' ' + formatNumber(peak.value) + '회. 왼쪽·오른쪽 화살표로 하나씩 들을 수 있어요.');
+  // 조회가 한 번도 없으면 '가장 많은 때'를 말하지 않음. 모든 값은 '표로 보기'에 있다고 알려 줌 (화살표 키를 못 쓰는 화면 낭독기 사용자용)
+  const summary = total === 0
+    ? '이 기간에는 조회가 없어요.'
+    : '합계 ' + formatNumber(total) + '회, 가장 많은 때는 ' + peak.long + ' ' + formatNumber(peak.value) + '회.';
+  plot.setAttribute('aria-label', title + ' 막대그래프. ' + summary +
+    ' 왼쪽·오른쪽 화살표 키로 하나씩 들을 수 있고, 모든 값은 아래 ‘표로 보기’에 있어요.');
 
   hideChartTip(figure);
   drawChart(figure);
@@ -1623,12 +1663,13 @@ function fillChartTable(figure) {
 
 // ===== 5. 홈 =====
 const homeChart = document.getElementById('homeChart');
-const cardList = document.getElementById('cardList');
+const cardList = document.getElementById('cardList');   // 홈 '나의 명함' 칸 목록
+const cardRows = document.getElementById('cardRows');   // '명함 리스트' 화면의 한 줄씩 목록
 
 function renderHome() {
+  renderCardRows();                                       // 명함 리스트 화면도 같은 명함으로 (명함이 0장이면 비움)
   if (cards.length === 0) return;                         // 명함이 없으면 안내만 보임 (data-empty)
   renderHomeStats();
-  renderTodo();
   renderCardList();
 }
 
@@ -1663,109 +1704,92 @@ document.getElementById('homeZeroCopy').addEventListener('click', function () {
 function renderStatsViews() {
   renderHomeStats();
   cards.forEach(function (card) {
-    const views = cardList.querySelector('[data-views="' + card.id + '"]');
-    if (views) views.lastChild.textContent = '조회 ' + formatNumber(periodStats([card], 30, 0).total.views) + '회';
+    const text = '조회 ' + formatNumber(periodStats([card], 30, 0).total.views) + '회';
+    document.querySelectorAll('[data-views="' + card.id + '"]').forEach(function (views) {
+      views.lastChild.textContent = text;                 // 홈 칸과 명함 리스트 줄 둘 다
+    });
   });
   renderStatsPage();
 }
 
-// 나의 명함 목록
+// 홈 '나의 명함': 명함 칸들 + 맨 끝의 점선 '명함 추가' 칸
 function renderCardList() {
   document.getElementById('cardCount').textContent = cards.length + '장';
   cardList.replaceChildren();
-
   cards.forEach(function (card) {
-    const on = card.searchable !== false;
-    const item = el(cardList, 'li', 'card-tile');
-
-    const thumb = el(item, 'div', 'card-thumb');
-    thumb.setAttribute('aria-hidden', 'true');            // 모양 미리보기라 화면 낭독기에서는 숨김 (정보는 아래 글자로)
-    renderCard(el(thumb, 'article'), publicData(card), {});
-
-    const body = el(item, 'div', 'card-body');
-    el(body, 'h3', 'card-name', card.name);
-    el(body, 'p', 'card-role', roleText(card) || '직함·회사 없음');
-    const meta = el(body, 'ul', 'card-meta');
-    const views = el(meta, 'li');
-    views.dataset.views = card.id;                        // 새 통계를 받으면 이 숫자만 바꿈 (renderStatsViews)
-    icon(views, 'fa-solid fa-eye');
-    el(views, 'span', '', '조회 ' + formatNumber(periodStats([card], 30, 0).total.views) + '회');
-    const search = el(meta, 'li');
-    el(search, 'span', on ? 'dot' : 'dot is-off').setAttribute('aria-hidden', 'true');
-    search.append(on ? '검색 노출 켜짐' : '검색 노출 꺼짐');
-    el(meta, 'li', '', (TEMPLATE_NAMES[card.template] || '기본') + ' 템플릿');
-    el(meta, 'li', '', '수정 ' + card.updatedAt);
-
-    const actions = el(item, 'div', 'card-actions');
-    const url = cardUrl(card);
-    if (url) {
-      const open = el(actions, 'a', 'btn btn-ghost btn-sm'); // 수정·QR과 같은 보조 버튼 (화면의 파란 버튼은 하나만)
-      open.href = url;
-      open.target = '_blank';
-      open.rel = 'noopener';
-      open.setAttribute('aria-label', card.name + ' 명함 열기 (새 창)');
-      icon(open, 'fa-solid fa-arrow-up-right-from-square');
-      open.append('열기');
-    } else {
-      el(actions, 'span', 'btn btn-sm btn-pending', '주소 만드는 중'); // 서버가 주소를 아직 안 정해 줌 (처음 저장 중)
-    }
-
-    icon(addButton(actions, '', card.name + ' 명함 수정', function () {
-      openEditor(card.id);                              // 만들던 명함이 있으면 먼저 물어봄
-    }), 'fa-solid fa-pen').after('수정');
-
-    icon(addButton(actions, '', card.name + ' 명함 QR 공유', function () {
-      selectedId = card.id;
-      refreshAll();
-      goPage('qr');
-    }), 'fa-solid fa-qrcode').after('QR');
-
-    const remove = addButton(actions, '', card.name + ' 명함 지우기', function () {
-      deleteCard(card);
-    });
-    remove.classList.add('btn-icon');
-    remove.title = '지우기';                              // 마우스를 올리면 보이는 이름
-    icon(remove, 'fa-solid fa-trash-can');
+    addCardTile(cardList, card);
   });
-  // (새 명함 만들기는 화면 위쪽 버튼 하나로: 같은 버튼이 두 번 보이지 않게)
+
+  // 점선 칸: 명함이 늘어날 빈자리처럼 보여서, 누르면 새 명함을 만든다는 걸 모양으로 알려 줌
+  const addItem = el(cardList, 'li', 'card-add');
+  const add = el(addItem, 'button', 'card-add-btn');
+  add.type = 'button';
+  add.dataset.newCard = '';                               // 다른 '새 명함' 버튼과 같은 동작 (문서 전체 click 처리, 장수 제한이면 꺼짐)
+  add.disabled = atCardLimit();                           // 20장이면 누를 수 없음 (위 안내 문구가 까닭을 알려 줌)
+  icon(el(add, 'span', 'card-add-icon'), 'fa-solid fa-plus');
+  el(add, 'span', 'card-add-text', '명함 추가');
 }
 
-// 할 일: 명함마다 검색 점검에서 아직 안 된 항목을 모아 보여 줌
-function renderTodo() {
-  const list = document.getElementById('homeTodo');
-  list.replaceChildren();
-  const todos = [];
+// '명함 리스트' 화면: 같은 명함 칸을 한 줄씩 (card_style.css의 .card-rows가 가로 줄 모양으로 바꿈)
+function renderCardRows() {
+  document.getElementById('cardRowsCount').textContent = cards.length + '장';
+  cardRows.replaceChildren();
   cards.forEach(function (card) {
-    seoChecks(card).forEach(function (check) {
-      if (check.state === 'todo') todos.push({ card: card, check: check }); // 일부러 끈 설정은 할 일로 조르지 않음
-    });
+    addCardTile(cardRows, card);
   });
+}
 
-  if (todos.length === 0) {
-    const item = el(list, 'li', 'todo-item');
-    icon(el(item, 'span', 'todo-icon'), 'fa-solid fa-check');
-    const text = el(item, 'div', 'todo-text');
-    el(text, 'p', '', '할 일을 모두 마쳤어요');
-    el(text, 'span', '', '모든 명함이 검색과 AI에 잘 보일 준비가 됐어요.');
-    return;
+// 명함 한 장의 칸: 모양 미리보기 + 이름·직함·상태 + 열기·수정·QR·지우기 버튼 (홈과 명함 리스트가 함께 씀)
+function addCardTile(list, card) {
+  const item = el(list, 'li', 'card-tile');
+
+  const thumb = el(item, 'div', 'card-thumb');
+  thumb.setAttribute('aria-hidden', 'true');            // 모양 미리보기라 화면 낭독기에서는 숨김 (정보는 아래 글자로)
+  renderCard(el(thumb, 'article'), publicData(card), {});
+
+  const body = el(item, 'div', 'card-body');
+  el(body, 'h3', 'card-name', card.name);
+  el(body, 'p', 'card-role', roleText(card) || '직함·회사 없음');
+  const meta = el(body, 'ul', 'card-meta');
+  const views = el(meta, 'li');
+  views.dataset.views = card.id;                        // 새 통계를 받으면 이 숫자만 바꿈 (renderStatsViews)
+  icon(views, 'fa-solid fa-eye');
+  el(views, 'span', '', '조회 ' + formatNumber(periodStats([card], 30, 0).total.views) + '회');
+  el(meta, 'li', '', (TEMPLATE_NAMES[card.template] || '기본') + ' 템플릿');
+  el(meta, 'li', '', '수정 ' + card.updatedAt);
+
+  const actions = el(item, 'div', 'card-actions');
+  const url = cardUrl(card);
+  // 버튼 이름에 '이름 · 직함'까지 넣어서, 같은 이름으로 여러 장을 만들어도 화면 낭독기에서 어느 명함의 버튼인지 구분되게
+  const named = cardLabel(card) + ' 명함';
+  if (url) {
+    const open = el(actions, 'a', 'btn btn-ghost btn-sm'); // 수정·QR과 같은 보조 버튼 (화면의 파란 버튼은 하나만)
+    open.href = url;
+    open.target = '_blank';
+    open.rel = 'noopener';
+    open.setAttribute('aria-label', named + ' 열기 (새 창)');
+    icon(open, 'fa-solid fa-arrow-up-right-from-square');
+    open.append('열기');
+  } else {
+    el(actions, 'span', 'btn btn-sm btn-pending', '주소 만드는 중'); // 서버가 주소를 아직 안 정해 줌 (처음 저장 중)
   }
 
-  todos.slice(0, 4).forEach(function (todo) {
-    const item = el(list, 'li', 'todo-item');
-    icon(el(item, 'span', 'todo-icon'), todo.check.icon);
-    const text = el(item, 'div', 'todo-text');
-    el(text, 'p', '', todo.check.todo);
-    el(text, 'span', '', cardLabel(todo.card) + ' 명함');
-    const go = el(item, 'button', 'todo-go', todo.check.fixLabel);
-    go.type = 'button';
-    go.setAttribute('aria-label', cardLabel(todo.card) + ' 명함: ' + todo.check.fixLabel);
-    go.addEventListener('click', function () {
-      runFix(todo.card, todo.check.fix);
-    });
+  icon(addButton(actions, '', named + ' 수정', function () {
+    openEditor(card.id);                              // 만들던 명함이 있으면 먼저 물어봄
+  }), 'fa-solid fa-pen').after('수정');
+
+  icon(addButton(actions, '', named + ' QR 공유', function () {
+    selectedId = card.id;
+    refreshAll();
+    goPage('qr');
+  }), 'fa-solid fa-qrcode').after('QR');
+
+  const remove = addButton(actions, '', named + ' 지우기', function () {
+    deleteCard(card);
   });
-  if (todos.length > 4) {
-    el(list, 'li', 'todo-more', '그 밖에 ' + (todos.length - 4) + '개가 더 있어요. 검색·AI 노출 메뉴에서 확인해 보세요.');
-  }
+  remove.classList.add('btn-icon');
+  remove.title = '지우기';                              // 마우스를 올리면 보이는 이름
+  icon(remove, 'fa-solid fa-trash-can');
 }
 
 
@@ -1796,8 +1820,7 @@ const draft = {
   phone: '',
   email: '',
   sns: [],          // 알아본 SNS 주소들 예: [{ type: 'instagram', url: 'https://www.instagram.com/hong' }]
-  showPhone: true,  // 휴대폰 번호 공개
-  searchable: true  // 검색 노출
+  showPhone: true   // 휴대폰 번호 공개
 };
 let editingId = null;   // 고치고 있는 명함의 id (새 명함이면 null)
 let newCardId = newId(); // 새 명함으로 발행할 때 쓸 id (서버 모드에서 발행에 실패해 다시 눌러도 같은 id라서 명함이 두 장 생기지 않음)
@@ -1824,7 +1847,6 @@ const inputs = {                      // 정보 입력칸 (draft의 이름과 �
 };
 const snsInputs = document.querySelectorAll('.sns-url');
 const showPhoneBox = document.getElementById('fShowPhone');
-const searchableBox = document.getElementById('fSearchable');
 const makeMode = document.getElementById('makeMode');
 const makeLimit = document.getElementById('makeLimit');
 const templateNext = document.getElementById('templateNext');
@@ -2006,14 +2028,7 @@ function goStep(next, moveFocus) {
 
   const now = next === 'done' ? 4 : Number(next); // 발행 후에는 세 단계 모두 끝남
   stepItems.forEach(function (item) {
-    const n = Number(item.dataset.step);
-    item.classList.toggle('current', n === now);  // 지금 단계
-    item.classList.toggle('done', n < now);       // 끝난 단계
-    if (n === now) {
-      item.setAttribute('aria-current', 'step');  // 화면 낭독기에 '현재 단계'라고 알림
-    } else {
-      item.removeAttribute('aria-current');
-    }
+    setStepState(item, Number(item.dataset.step), now); // 지금 단계·끝난 단계 표시 (체크 표시와 화면 낭독기용 '완료' 포함)
   });
 
   updatePreview();
@@ -2053,7 +2068,7 @@ function startNewCard(go) {
   newCardId = newId();                 // 새 명함의 id도 새로
   Object.assign(draft, {
     template: 'basic', photo: '', name: '', title: '', company: '', intro: '', phone: '', email: '',
-    sns: [], showPhone: true, searchable: true
+    sns: [], showPhone: true
   });
   dropUnusedPhoto(oldPhoto);           // 만들다 버린 명함의 사진 (데모 모드, 어느 명함에도 안 쓰면 지움)
   fillEditor();
@@ -2098,7 +2113,6 @@ function fillEditor() {
     input.value = draft.sns[index] ? draft.sns[index].url : '';
   });
   showPhoneBox.checked = draft.showPhone !== false;
-  searchableBox.checked = draft.searchable !== false;
   triedNext = false;
   photoError.textContent = '';
   renderPhotoField();                           // 프로필 사진 칸
@@ -2203,7 +2217,7 @@ function usePhoto(file) {
     return;
   }
   if (file.size > MAX_FILE_SIZE) {
-    photoError.textContent = '20MB보다 큰 사진은 넣을 수 없어요.';
+    photoError.textContent = '20MB보다 큰 사진은 넣을 수 없어요. 더 작은 사진을 골라 주세요.'; // 무엇이 문제인지 + 어떻게 고칠지
     return;
   }
   photoError.textContent = '';
@@ -2298,7 +2312,7 @@ function showSnsStatus(input, index, value, found, duplicate) {
     logo.alt = ''; // 서비스 이름은 아래 문구가 알려 주므로 장식으로 처리
     badge.appendChild(logo);
     if (duplicate) {
-      message = info.label + ' 주소는 하나만 넣을 수 있어요.';
+      message = info.label + ' 주소는 하나만 넣을 수 있어요. 겹치는 칸은 비워 주세요.'; // 고치는 방법까지 알려 줌
       error = true;
     } else {
       message = info.label + ' 주소예요.';
@@ -2412,12 +2426,6 @@ showPhoneBox.addEventListener('change', function () {
   saveDraftSoon();
 });
 
-searchableBox.addEventListener('change', function () {
-  draft.searchable = searchableBox.checked;
-  updatePreview();
-  saveDraftSoon();
-});
-
 
 // ----- 발행 -----
 // 발행 결과 보여 주기: 명함 주소와 QR 코드
@@ -2437,6 +2445,7 @@ function showPublished(card) {
 
   const ok = url !== '' && drawQr(canvas, qrUrl(card));
   canvas.hidden = !ok;
+  canvas.setAttribute('aria-label', cardLabel(card) + ' 명함 페이지로 가는 QR 코드'); // QR 그림의 대체 글: 어느 명함의 QR인지
   download.hidden = !ok;
   document.getElementById('qrError').hidden = ok || url === '';
   if (ok) {
@@ -2455,11 +2464,9 @@ function applyDraft() {
     return !base || !sameValue(draft[key], base[key]);  // 새 명함은 모든 항목
   });
   if (!card) {
-    card = normalizeCard({ id: newCardId, consents: [{ on: draft.searchable, at: nowStamp() }] }); // 처음 발행: 동의 기록 시작
+    card = normalizeCard({ id: newCardId });            // 처음 발행
     cards.unshift(card);                                // 목록 맨 앞에
     editingId = card.id;
-  } else if (keys.includes('searchable') && (card.searchable !== false) !== draft.searchable) {
-    card.consents.push({ on: draft.searchable, at: nowStamp() }); // 검색 노출을 바꿨으면 동의 기록 추가
   }
   keys.forEach(function (key) {
     card[key] = key === 'sns' ? draft.sns.map(function (item) {
@@ -2582,7 +2589,7 @@ function renderQrPage() {
     qrPageDownload.href = qrPageCanvas.toDataURL('image/png');
     qrPageDownload.download = safeFileName(card.name) + '_명함_QR.png';
   }
-  qrPageCanvas.setAttribute('aria-label', card.name + ' 명함 페이지로 가는 QR 코드');
+  qrPageCanvas.setAttribute('aria-label', cardLabel(card) + ' 명함 페이지로 가는 QR 코드'); // 홈의 QR과 같은 이름 (같은 이름의 명함도 구분)
 
   document.getElementById('qrShareText').value = url ? shareMessage(card, url) : '';
   setShareButtons(qrPageShare, open, url, false);
@@ -2732,6 +2739,17 @@ function setShareButtons(shareButton, openLink, url, wide) {
   openLink.classList.toggle('btn-ghost', shareFirst);
   openLink.classList.toggle('btn-wide', wide && !shareFirst);
   openLink.querySelector('[data-open-label]').textContent = shareFirst ? '내 명함 보기' : '명함 페이지 열기';
+
+  // 주 버튼은 휴대폰 화면에서 맨 앞에 보이므로(card_style.css), 문서 순서도 맨 앞으로 옮김
+  // → Tab 키와 화면 낭독기(휴대폰에서 손가락으로 넘기기)가 읽는 순서가 보이는 순서와 같게
+  if (!shareButton.homeSpot) {
+    shareButton.homeSpot = { parent: shareButton.parentElement, next: shareButton.nextElementSibling }; // 원래 자리 기억 (처음 한 번)
+  }
+  if (shareFirst) {
+    if (shareButton.nextElementSibling !== openLink) openLink.before(shareButton); // '공유하기'를 '내 명함 보기' 앞으로
+  } else if (shareButton.parentElement === openLink.parentElement && shareButton.nextElementSibling === openLink) {
+    shareButton.homeSpot.parent.insertBefore(shareButton, shareButton.homeSpot.next); // 원래 자리로 되돌림 (컴퓨터에서는 처음 순서 그대로)
+  }
 }
 
 // 휴대폰의 공유 창(카카오톡·메시지 등)으로 명함 주소 보내기
@@ -2899,7 +2917,7 @@ function addFiles(fileList) {
       return;
     }
     if (file.size > MAX_FILE_SIZE) {
-      errors.push('‘' + file.name + '’: 20MB보다 큰 파일은 올릴 수 없어요.');
+      errors.push('‘' + file.name + '’: 20MB보다 큰 파일은 올릴 수 없어요. 20MB 이하로 줄여서 올려 주세요.'); // 고치는 방법까지
       return;
     }
     if (server) {
@@ -3211,181 +3229,7 @@ titleDialog.addEventListener('close', function () {
 });
 
 
-// ===== 9. 검색·AI 노출 =====
-const REGIONS = ['서울', '부산', '대구', '인천', '광주', '대전', '울산', '세종', '경기', '강원', '충북', '충남', '전북', '전남', '경북', '경남', '제주'];
-
-// 검색 점검 항목: state는 'ok'(됐어요) · 'todo'(해 보세요) · 'off'(내가 일부러 끈 설정)
-//   'off'는 점수를 깎지 않고 할 일에도 넣지 않는다 ('공개할 정보는 내가 골라요'를 거스르며 다시 켜라고 조르지 않게)
-//   fix: 고치러 갈 곳 ({ edit: 입력칸 id } 또는 { page: 화면, focus: 요소 id })
-function seoChecks(card) {
-  const intro = card.intro || '';
-  const hasFact = /[0-9]/.test(intro) || REGIONS.some(function (region) {
-    return intro.includes(region);
-  });
-  const hasContact = Boolean(card.phone || card.email);
-  const contactOn = (card.phone && card.showPhone !== false) || (card.email && card.showEmail !== false);
-  const snsHidden = card.sns.length > 0 && card.showSns === false;
-  const worksHidden = card.portfolio.length > 0 && card.showPortfolio === false;
-
-  return [
-    {
-      state: card.title && card.company ? 'ok' : 'todo', icon: 'fa-solid fa-id-card',
-      done: '이름·직함·회사를 모두 적었어요', todo: '직함과 회사를 적어 주세요',
-      fixLabel: '정보 고치기', fix: { edit: card.title ? 'fCompany' : 'fTitle' }
-    },
-    {
-      state: hasFact ? 'ok' : 'todo', icon: 'fa-solid fa-pen',
-      done: '한 줄 소개에 지역이나 숫자가 있어요', todo: '한 줄 소개에 지역이나 경력 같은 숫자를 넣어 보세요',
-      fixLabel: '소개 고치기', fix: { edit: 'fIntro' }
-    },
-    {
-      state: snsHidden ? 'off' : card.sns.length > 0 ? 'ok' : 'todo', icon: 'fa-solid fa-link',
-      done: 'SNS 계정을 연결했어요', todo: 'SNS를 연결해 같은 사람이라고 알려 주세요', off: 'SNS를 숨겨 두었어요 · 언제든 공개할 수 있어요',
-      fixLabel: snsHidden ? '공개 설정' : 'SNS 넣기', fix: snsHidden ? { page: 'privacy', focus: 'pvSns' } : { edit: 'fSns1' }
-    },
-    {
-      state: worksHidden ? 'off' : card.portfolio.length > 0 ? 'ok' : 'todo', icon: 'fa-solid fa-folder-open',
-      done: '포트폴리오 자료가 있어요', todo: '포트폴리오에 작업물을 올려 보세요', off: '포트폴리오를 숨겨 두었어요 · 언제든 공개할 수 있어요',
-      fixLabel: worksHidden ? '공개 설정' : '자료 올리기', fix: worksHidden ? { page: 'privacy', focus: 'pvPortfolio' } : { page: 'portfolio', focus: 'pfPick' }
-    },
-    {
-      state: contactOn ? 'ok' : hasContact ? 'off' : 'todo', icon: 'fa-solid fa-phone',
-      done: '연락 방법을 공개했어요', todo: '휴대폰 번호나 이메일을 넣어 주세요', off: '연락처를 숨겨 두었어요 · 언제든 공개할 수 있어요',
-      fixLabel: hasContact ? '공개 설정' : '연락처 넣기',
-      fix: hasContact ? { page: 'privacy', focus: card.phone ? 'pvPhone' : 'pvEmail' } : { edit: 'fPhone' }
-    },
-    {
-      state: card.searchable !== false ? 'ok' : 'off', icon: 'fa-solid fa-magnifying-glass',
-      done: '검색 노출이 켜져 있어요', off: '검색 노출을 꺼 두었어요 · 언제든 켤 수 있어요',
-      fixLabel: '검색 노출 설정', fix: { page: 'search', focus: 'searchToggle' }
-    }
-  ];
-}
-
-// 점검 항목의 '고치기' 버튼: 고칠 곳으로 데려다줌
-function runFix(card, fix) {
-  selectedId = card.id;
-  if (fix.edit) {
-    openEditor(card.id, fix.edit);          // 명함 제작 화면의 그 입력칸으로 (만들던 명함이 있으면 먼저 물어봄)
-  } else {
-    refreshAll();
-    goPage(fix.page, fix.focus ? document.getElementById(fix.focus) : null);
-  }
-}
-
-// AI 답변 미리보기: 질문과 답 (실제 AI가 아니라, 명함 정보로 만든 예시 문장)
-function aiQuestion(card) {
-  const region = REGIONS.find(function (item) {
-    return (card.intro || '').includes(item);
-  });
-  return (region ? region + ' ' : '') + (card.title || card.name) + ' 찾아 줘';
-}
-
-function aiAnswer(card) {
-  const job = card.title || '전문가';
-  let text = card.name + ' 님은 ' + (card.company ? card.company + '의 ' : '') + job + (hasBatchim(job) ? '이에요. ' : '예요. ');
-  if (card.intro) {
-    text += '‘' + card.intro + '’' + (hasBatchim(card.intro) ? '이라고' : '라고') + ' 자신을 소개해요. ';
-  }
-  const ways = [];
-  if (card.phone && card.showPhone !== false) ways.push('전화');
-  if (card.email && card.showEmail !== false) ways.push('이메일');
-  text += '온라인 명함에서 ' + (ways.length > 0 ? ways.join('·') + '로 바로 연락하거나 ' : '') + '연락처를 저장할 수 있어요.';
-  return text;
-}
-
-function renderSearchPage() {
-  const card = currentCard();
-  if (!card) return;
-  const data = publicData(card);
-  const on = card.searchable !== false;
-
-  // 지금 상태 한 줄: 명함 주인이 알아야 할 것만 (서버 설정 같은 운영자 이야기는 넣지 않음)
-  document.getElementById('searchToggle').checked = on;
-  const state = document.getElementById('searchState');
-  state.replaceChildren();
-  el(state, 'span', on ? 'dot' : 'dot is-off').setAttribute('aria-hidden', 'true');
-  if (API.isServer()) {
-    state.append(on
-      ? '검색엔진이 찾을 수 있게 등록돼 있어요. 보통 며칠 안에 검색 결과에 나와요.'
-      : '검색 노출을 꺼 두었어요. 검색엔진에 알리지 않고, 검색 결과에 올리지 말라고 표시해요.');
-  } else {
-    state.append((on ? '켜짐' : '꺼짐') + ' · 최종 수정 ' + card.updatedAt);
-  }
-
-  // 점수: 해 보세요(todo)만 점수를 깎음. 내가 일부러 끈 설정(off)은 내 선택이라 깎지 않음 (끄고 켜도 점수가 그대로)
-  const checks = seoChecks(card);
-  const todoCount = checks.filter(function (check) {
-    return check.state === 'todo';
-  }).length;
-  const score = Math.round((checks.length - todoCount) / checks.length * 100);
-  document.getElementById('seoScore').textContent = score;
-  document.getElementById('seoMeter').style.width = score + '%';
-  document.getElementById('seoScoreText').textContent = score === 100
-    ? '검색과 AI가 찾기 좋은 명함이에요.'
-    : '아래 점검 항목 ' + todoCount + '개를 채우면 100점이 돼요.';
-
-  const list = document.getElementById('seoChecks');
-  list.replaceChildren();
-  checks.forEach(function (check) {
-    const item = el(list, 'li', 'check-item is-' + check.state);
-    // 모양으로도 구분: 됐어요(체크) · 해 보세요(느낌표) · 내가 끈 설정(빼기)
-    icon(item, check.state === 'ok' ? 'fa-solid fa-circle-check' : check.state === 'todo' ? 'fa-solid fa-circle-exclamation' : 'fa-solid fa-circle-minus');
-    el(item, 'span', '', check[check.state === 'ok' ? 'done' : check.state]);
-    if (check.state !== 'ok') {
-      const go = el(item, 'button', 'todo-go', check.fixLabel);
-      go.type = 'button';
-      go.addEventListener('click', function () {
-        runFix(card, check.fix);
-      });
-    }
-  });
-
-  // 검색 결과·AI 답변 미리보기 (서버 모드는 실제 명함 주소를 검색 결과처럼 보여 줌: 'card.example.com › c › kim-haneul')
-  // 검색 노출을 껐으면 흐리게 + '검색 결과에 나오지 않아요', AI 답변의 출처 표시는 숨김
-  const url = cardUrl(card);
-  document.getElementById('serpSite').textContent = API.isServer() && url
-    ? new URL(url).host + ' › c › ' + card.slug
-    : '온라인 명함 › 명함';
-  document.getElementById('serpTitle').textContent = cardHeadline(data) + ' - 온라인 명함';
-  document.getElementById('serpDesc').textContent = cardSummary(data);
-  document.getElementById('serp').classList.toggle('is-off', !on);
-  const badge = document.getElementById('serpBadge');
-  badge.textContent = on ? '예시' : '검색 결과에 나오지 않아요';
-  badge.classList.toggle('badge-off', !on);
-  document.getElementById('aiQuestion').textContent = aiQuestion(card);
-  document.getElementById('aiAnswer').textContent = on ? aiAnswer(card) : '검색 노출이 꺼져 있어서 이 명함은 AI 답변에 나오지 않아요.';
-  document.getElementById('aiSource').textContent = '온라인 명함 · ' + card.name;
-  document.getElementById('aiCite').hidden = !on;
-
-  // 검색엔진이 읽는 정보 (명함 페이지에 자동으로 들어가는 구조화 데이터를 읽기 쉬운 목록 + 코드로)
-  const ld = buildJsonLd(data);
-  renderLdList(ld.mainEntity);
-  document.getElementById('jsonLd').textContent = JSON.stringify(ld, null, 2);
-}
-
-// 구조화 데이터(JSON-LD)의 사람 정보를 '항목: 값' 목록으로
-function renderLdList(person) {
-  const list = document.getElementById('jsonLdList');
-  list.replaceChildren();
-  [
-    ['이름', person.name],
-    ['직함', person.jobTitle],
-    ['회사', person.worksFor && person.worksFor.name],
-    ['소개', person.description],
-    ['이메일', person.email && String(person.email).replace(/^mailto:/, '')],
-    ['전화', person.telephone],
-    ['SNS', (person.sameAs || []).join(', ')]
-  ].forEach(function (pair) {
-    if (!pair[1]) return;                                // 공개하지 않거나 비어 있는 항목은 빼고
-    const row = el(list, 'div', 'ld-row');
-    el(row, 'dt', '', pair[0]);
-    el(row, 'dd', '', pair[1]);
-  });
-}
-
-
-// ===== 10. 통계 =====
+// ===== 9. 통계 =====
 // 숫자는 dayStats가 정함 (서버 모드: 실제 기록, 데모 모드: 예시 데이터)
 let statsDays = 7; // 고른 기간 (7, 30, 90일)
 
@@ -3406,9 +3250,7 @@ function renderStatsPage() {
 
   renderRankList(document.getElementById('statsSources'), sortByValue([
     { label: 'QR 스캔', value: t.qr },
-    { label: '링크 공유', value: t.link },
-    { label: '검색', value: t.search },
-    { label: 'AI 답변', value: t.ai }
+    { label: '링크 공유', value: t.link }
   ]), '회');
   // 많이 누른 버튼: 명함에 없는 버튼(0회)은 빼고 보여 줌
   renderRankList(document.getElementById('statsActions'), sortByValue([
@@ -3431,7 +3273,7 @@ document.querySelectorAll('input[name="statsPeriod"]').forEach(function (input) 
 });
 
 
-// ===== 11. 개인정보 =====
+// ===== 10. 개인정보 =====
 const VISIBILITY_LABELS = { showPhone: '휴대폰 번호', showEmail: '이메일', showSns: 'SNS', showPortfolio: '포트폴리오' };
 const visibilityBoxes = document.querySelectorAll('[data-visibility]');
 
@@ -3460,18 +3302,6 @@ function renderPrivacyPage() {
     box.checked = card[key] !== false;
     document.querySelector('[data-hint="' + key + '"]').textContent = visibilityHint(card, key);
   });
-  document.getElementById('privacySearch').checked = card.searchable !== false;
-
-  // 동의 기록 (최근 것이 위)
-  const log = document.getElementById('consentLog');
-  log.replaceChildren();
-  card.consents.forEach(function (entry, index) {
-    const item = el(log, 'li');
-    el(item, 'span', 'history-time', entry.at);
-    el(item, 'span', entry.on ? 'tag tag-on' : 'tag tag-off', entry.on ? '동의' : '철회');
-    item.append((index === 0 ? '발행하면서 ' : '') + (entry.on ? '검색 노출을 켰어요' : '검색 노출을 껐어요'));
-    log.prepend(item);
-  });
 
   renderCard(document.getElementById('privacyPreview'), publicData(card));
 }
@@ -3481,18 +3311,15 @@ function renderDataSummary() {
   const list = document.getElementById('dataSummary');
   list.replaceChildren();
   let files = 0;
-  let consents = 0;
   cards.forEach(function (card) {
     files += card.portfolio.filter(function (work) {
       return work.kind === 'file';
     }).length;
-    consents += card.consents.length;
   });
   const people = company ? company.employees.length : 0;
   [
     ['명함', cards.length + '장'],
     ['포트폴리오 파일', files + '개'],
-    ['동의 기록', consents + '건'],
     ['기업 직원 명단', people + '명']
   ].forEach(function (pair) {
     const item = el(list, 'li');
@@ -3523,21 +3350,6 @@ visibilityBoxes.forEach(function (box) {
     statusAfterSave(document.getElementById('privacyStatus'), card,
       named + (box.checked ? ' 공개하는 중이에요…' : ' 숨기는 중이에요…'),
       named + (box.checked ? ' 공개해요.' : ' 숨겼어요.') + (API.isServer() ? ' 명함 주소와 QR은 그대로예요.' : ' 명함 주소와 QR이 새로 바뀌었어요.'));
-  });
-});
-
-// 검색 노출 스위치 (검색·AI 노출 화면과 개인정보 화면에 하나씩, 결과는 각 스위치 아래 줄에)
-[['searchToggle', 'searchStatus'], ['privacySearch', 'privacySearchStatus']].forEach(function (pair) {
-  const box = document.getElementById(pair[0]);
-  box.addEventListener('change', function () {
-    const card = currentCard();
-    if (!card) return;
-    setSearchable(card, box.checked);
-    saveCards();
-    refreshAll();
-    statusAfterSave(document.getElementById(pair[1]), card,
-      box.checked ? '검색 노출을 켜는 중이에요…' : '검색 노출을 끄는 중이에요…',
-      box.checked ? '검색 노출을 켰어요.' : '검색 노출을 껐어요.');
   });
 });
 
@@ -3625,7 +3437,7 @@ function deleteAllOnServer() {
 }
 
 
-// ===== 12. 기업 일괄 등록 =====
+// ===== 11. 기업 일괄 등록 =====
 // 제안서의 8단계 중 화면에서 하는 부분:
 // 회사 템플릿 → 명단 올리기·열 자동 매핑 → 검증·미리보기 → 일괄 생성·직원 안내·변동 관리
 //   데모 모드: 직원 명함 주소는 view.html#정보, 결과는 localStorage(onlineCompany)에 저장
@@ -3655,7 +3467,7 @@ const SAMPLE_CSV = [
 const DEFAULT_MESSAGE = '{이름}님, {회사} 온라인 명함이 만들어졌어요.\n아래 주소에서 내 명함을 확인하고 QR로 나눠 주세요.\n{주소}';
 
 let company = null;  // 만든 기업 명함 { info, employees, inactive, generatedAt, message }
-let coInfo = null;   // 1단계에서 정한 회사 정보 { name, intro, template, locks, searchable }
+let coInfo = null;   // 1단계에서 정한 회사 정보 { name, intro, template, locks }
 let coTable = null;  // 올린 명단 { fileName, headers: 열 이름들, rows: 줄마다 칸 배열 }
 let coResult = [];   // 검증 결과
 let coLinks = {};    // 서버 모드: 직원 열쇠(personKey) → { slug, active } (서버가 정해 준 직원 명함 주소)
@@ -3680,14 +3492,7 @@ function goCompanyStep(next, moveFocus) {
   document.getElementById('coGenerateError').textContent = ''; // 단계를 옮기면 지난 실패 안내는 지움
   const now = Number(next);
   coStepItems.forEach(function (item) {
-    const n = Number(item.dataset.cstep);
-    item.classList.toggle('current', n === now);
-    item.classList.toggle('done', n < now);
-    if (n === now) {
-      item.setAttribute('aria-current', 'step');
-    } else {
-      item.removeAttribute('aria-current');
-    }
+    setStepState(item, Number(item.dataset.cstep), now); // 명함 제작 단계 표시와 같은 방식
   });
   if (moveFocus) {
     document.querySelector('[data-cpanel="' + next + '"] .panel-title').focus();
@@ -3715,8 +3520,7 @@ coForm.addEventListener('submit', function (event) {
     template: coForm.querySelector('input[name="coTemplate"]:checked').value,
     locks: Array.from(coForm.querySelectorAll('input[name="coLock"]:checked')).map(function (box) {
       return box.value;
-    }),
-    searchable: document.getElementById('coSearchable').checked // 직원에게 동의를 받았다고 회사가 표시한 경우만 true
+    })
   };
   goCompanyStep('2', true);
 });
@@ -3836,10 +3640,12 @@ function renderMapping() {
     select.value = String(guess);
   });
   setError(document.getElementById('coMap-name'), '');
-  document.getElementById('coMapInfo').textContent = '‘' + coTable.fileName + '’에서 직원 ' +
+  const info = '‘' + coTable.fileName + '’에서 직원 ' +
     coTable.rows.length + '명을 읽었어요. 열 이름을 보고 자동으로 맞췄어요. 틀린 칸이 있으면 바꿔 주세요.';
+  document.getElementById('coMapInfo').textContent = info;
   coMapping.hidden = false;
   coCheck.disabled = false;
+  announceLive(info);                                    // 방금 나타난 칸이라 화면 낭독기에는 따로 읽어 줌
 }
 
 document.getElementById('coPick').addEventListener('click', function () {
@@ -4092,7 +3898,6 @@ function employeeData(person, target) {
   if (info.intro) data.companyIntro = info.intro;      // 회사 소개는 직원 본인의 한 줄 소개(intro)가 아니라 따로 (renderCard가 회사 줄로 그림)
   if (person.phone) data.phone = person.phone;
   if (person.email) data.email = person.email;
-  if (info.searchable !== true) data.searchable = false; // 직원은 검색 노출에 직접 동의하지 않았으므로 기본은 '수집하지 마세요'
   data.updatedAt = co.generatedAt;
   return data;
 }
@@ -4177,7 +3982,12 @@ function showCompanyResult() {
   renderDataSummary();
   updateReuseButton();
   goCompanyStep('4', true);
-  setStatus(document.getElementById('coStatus'), '직원 ' + company.employees.length + '명의 명함을 만들었어요.');
+  const status = document.getElementById('coStatus');
+  const message = '직원 ' + company.employees.length + '명의 명함을 만들었어요.';
+  setStatus(status, '');                                 // 지난 알림은 먼저 지움
+  setTimeout(function () {
+    setStatus(status, message);                             // 4단계가 보인 다음에 넣어야 화면 낭독기가 새 알림으로 읽어 줌 (role="status")
+  }, 100);
 }
 
 // 기업 명함 모두 정리하기 (확인 창을 거침)
@@ -4245,8 +4055,7 @@ function renderCompanyResult() {
   const info = company.info;
   // 다시 와서 봐도 어색하지 않은 제목: '하늘상사 직원 명함 8장' (만든 직후의 알림은 #coStatus가 읽어 줌)
   document.getElementById('coDoneTitle').textContent = info.name + ' 직원 명함 ' + company.employees.length + '장';
-  document.getElementById('coDoneDesc').textContent = (TEMPLATE_NAMES[info.template] || '기본') + ' 템플릿 · 검색 노출 ' +
-    (info.searchable === true ? '켜짐' : '꺼짐') + ' · 마지막으로 만든 날 ' + company.generatedAt;
+  document.getElementById('coDoneDesc').textContent = (TEMPLATE_NAMES[info.template] || '기본') + ' 템플릿 · 마지막으로 만든 날 ' + company.generatedAt;
 
   // 숫자 요약
   const depts = {};
@@ -4389,7 +4198,6 @@ function initCompany(saved, links) {
   coForm.querySelectorAll('input[name="coLock"]').forEach(function (box) {
     box.checked = (coInfo.locks || []).includes(box.value);
   });
-  document.getElementById('coSearchable').checked = coInfo.searchable === true;
   renderCompanyResult();
   updateReuseButton();
   goCompanyStep('4', false);
@@ -4401,7 +4209,7 @@ function resetCompany() {
   coTable = null;
   coResult = [];
   coLinks = {};
-  coForm.reset();                // 입력칸·템플릿·잠금 항목·검색 노출을 처음 상태로
+  coForm.reset();                // 입력칸·템플릿·잠금 항목을 처음 상태로
   coMapping.hidden = true;
   coCheck.disabled = true;
   coFileError.textContent = '';
@@ -4410,11 +4218,10 @@ function resetCompany() {
 }
 
 
-// ===== 13. 계정 =====
-// 서버 모드: 이름·이메일·비밀번호 바꾸기, 소식 받기(선택 동의), 내 데이터 내려받기, 로그아웃, 회원 탈퇴
+// ===== 12. 계정 =====
+// 서버 모드: 이름·이메일·비밀번호 바꾸기, 내 데이터 내려받기, 로그아웃, 회원 탈퇴
 // 데모 모드: 계정이 없어서(test/test 연습 계정) 안내만 보여 준다 (card.html의 data-mode="local")
 const acName = document.getElementById('acName');
-const acMarketing = document.getElementById('acMarketing');
 const pwCurrent = document.getElementById('pwCurrent');
 const pwNew = document.getElementById('pwNew');
 const pwConfirm = document.getElementById('pwConfirm');
@@ -4454,9 +4261,6 @@ function renderAccount() {
   if (document.activeElement !== acName) acName.value = user.name;      // 고치는 중이면 덮어쓰지 않음
   updateNameSave();
   document.getElementById('acEmailChange').hidden = typeof API.changeEmail !== 'function'; // 서버가 이메일 바꾸기를 지원할 때만
-  const hasMarketing = typeof user.marketing === 'boolean';               // 서버가 소식 받기 동의를 알려 줄 때만
-  document.getElementById('marketingBox').hidden = !hasMarketing;
-  if (hasMarketing) acMarketing.checked = user.marketing;
 }
 
 // ----- 이름 바꾸기 -----
@@ -4503,29 +4307,6 @@ function updateNameSave() {
   if (save.hasAttribute('aria-busy')) return;
   save.disabled = !API.user || acName.value.trim() === API.user.name;
 }
-
-// ----- 소식 받기 (선택 동의) -----
-acMarketing.addEventListener('change', function () {
-  const on = acMarketing.checked;
-  const status = document.getElementById('marketingStatus');
-  acMarketing.disabled = true;                           // 저장하는 동안 다시 못 바꾸게
-  setStatus(status, '저장하는 중…');
-  API.updateAccount({ marketing: on }).then(function (user) {
-    acMarketing.disabled = false;
-    if (user && user.marketing === on) {
-      setStatus(status, on ? '새 기능·이벤트 소식을 이메일로 보내 드릴게요. 언제든 끌 수 있어요.' : '소식 받기를 껐어요.');
-    } else {
-      acMarketing.checked = !on;                         // 서버에 반영되지 않았으면 원래대로
-      setStatus(status, '바꾸지 못했어요. 잠시 뒤에 다시 시도해 주세요.', true);
-    }
-    acMarketing.focus();
-  }, function (error) {
-    acMarketing.disabled = false;
-    acMarketing.checked = !on;
-    setStatus(status, '바꾸지 못했어요. ' + errorText(error), true);
-    acMarketing.focus();
-  });
-});
 
 // ----- 비밀번호 바꾸기 -----
 // 새 비밀번호 규칙 (서버와 같음): 8~64자, 영문과 숫자를 모두 섞기
@@ -4771,7 +4552,7 @@ document.getElementById('deleteAccountForm').addEventListener('submit', function
 });
 
 
-// ===== 14. 서버 연결: 로그인 만료 · 저장 표시줄 · 인터넷 끊김 =====
+// ===== 13. 서버 연결: 로그인 만료 · 저장 표시줄 · 인터넷 끊김 =====
 let leaving = false;     // 로그아웃·탈퇴처럼 일부러 페이지를 떠나는 중 (떠나기 전 경고를 띄우지 않음)
 let sessionUserId = '';  // 지금 로그인한 사람의 id (로그인이 만료되면 API.user가 비므로 따로 기억, 데모 모드는 '')
 const PENDING_KEY = 'onlineCardPending'; // sessionStorage: 로그인이 만료될 때 저장하지 못한 명함 변경
@@ -4981,7 +4762,8 @@ function showSaveBar(state, text) {
   saveIcon.replaceChildren();
   if (state === 'saving') el(saveIcon, 'span', 'spinner');
   else icon(saveIcon, state === 'saved' ? 'fa-solid fa-circle-check' : 'fa-solid fa-circle-exclamation');
-  saveText.textContent = text;                           // aria-live="polite": 화면 낭독기가 읽어 줌
+  saveText.textContent = text;
+  announceLive(text);                                    // 화면 낭독기가 읽어 줌 (#srLive)
   saveRetry.hidden = state !== 'failed';
 }
 
@@ -5021,8 +4803,9 @@ let noteTimer = null;
 
 function showNote(text) {
   clearTimeout(noteTimer);
-  noteText.textContent = text;                           // role="status": 화면 낭독기가 읽어 줌
+  noteText.textContent = text;
   noteBar.hidden = false;
+  announceLive(text);                                    // 화면 낭독기가 읽어 줌 (#srLive)
   noteTimer = setTimeout(function () {
     noteBar.hidden = true;
     noteText.textContent = '';
@@ -5046,13 +4829,17 @@ function showOffline() {
 //   없으면(만들던 명함 발행은 직접 눌러야 함) → 연결되면 저장할 수 있다고만
 function updateOfflineText() {
   if (offlineBar.hidden || offlineBar.dataset.state !== 'offline') return;
+  let text;
   if (!API.isServer()) {
-    offlineText.textContent = '인터넷 연결이 끊겼어요. 아이콘과 QR 코드가 보이지 않을 수 있어요.';
+    text = '인터넷 연결이 끊겼어요. 아이콘과 QR 코드가 보이지 않을 수 있어요.';
   } else if (hasUnsaved()) {
-    offlineText.textContent = '인터넷 연결이 끊겼어요. 저장하지 못한 변경은 연결되면 자동으로 저장할게요.';
+    text = '인터넷 연결이 끊겼어요. 저장하지 못한 변경은 연결되면 자동으로 저장할게요.';
   } else {
-    offlineText.textContent = '인터넷 연결이 끊겼어요. 다시 연결되면 저장할 수 있어요.';
+    text = '인터넷 연결이 끊겼어요. 다시 연결되면 저장할 수 있어요.';
   }
+  if (offlineText.textContent === text) return;          // 저장할 때마다 불려도 같은 문구는 다시 읽지 않음
+  offlineText.textContent = text;
+  announceLive(text);                                    // 화면 낭독기가 읽어 줌 (#srLive)
 }
 
 window.addEventListener('offline', function () {
@@ -5063,6 +4850,7 @@ window.addEventListener('offline', function () {
 window.addEventListener('online', function () {
   offlineBar.dataset.state = 'online';
   offlineText.textContent = '인터넷에 다시 연결됐어요.';
+  if (!offlineBar.hidden) announceLive(offlineText.textContent); // 끊김 알림을 보여 줬을 때만 (화면 낭독기가 읽어 줌)
   clearTimeout(offlineTimer);
   offlineTimer = setTimeout(function () {
     offlineBar.hidden = true;
@@ -5079,7 +4867,7 @@ window.addEventListener('online', function () {
 });
 
 
-// ===== 15. 처음 열 때 =====
+// ===== 14. 처음 열 때 =====
 // 템플릿 썸네일: 예시 정보로 템플릿마다 명함을 그려서 작게 보여 줌 (명함 제작과 기업 템플릿 모두)
 document.querySelectorAll('.template-option input').forEach(function (input) {
   const mini = document.createElement('article');

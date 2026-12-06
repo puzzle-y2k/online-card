@@ -32,7 +32,7 @@ body {
   color: var(--text);          /* 기본 글자색 */
   font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; /* 맥·윈도우 기본 고딕체 */
   font-size: 16px;             /* 기본 글자 크기 */
-  line-height: 1.7;            /* 줄 간격을 넉넉하게 (긴 글 읽기 편하게) */
+  line-height: 1.5;            /* 메뉴·버튼 같은 한 줄 요소의 기본 줄 간격 (긴 본문은 .doc-body에서 더 넉넉하게) */
   word-break: keep-all;        /* 한글은 낱말 중간에서 줄을 바꾸지 않음 */
   overflow-wrap: break-word;   /* 그래도 넘치는 긴 글자(주소 등)는 줄을 바꿈 */
 }
@@ -46,11 +46,19 @@ a:hover {
   color: var(--blue-dark);     /* 마우스를 올리면 조금 진하게 */
 }
 
+/* 포커스 안전망: 따로 테두리를 정하지 않은 요소(새로 더한 칸·tabindex 칸)도 브라우저 기본 대신 같은 파란 테두리
+   :where()는 우선순위가 0이라, 아래에서 따로 정한 테두리(목차·제목 등)가 있으면 그것이 이김 (대시보드 card_style.css와 같은 규칙) */
+:where(:focus-visible) {
+  outline: 2px solid var(--blue); /* 파란 테두리 (흰 배경 4.92:1) */
+  outline-offset: 2px;            /* 요소에서 살짝 띄움 */
+}
+
 /* 키보드(Tab)로 이동했을 때 지금 위치가 보이도록 파란 테두리 표시 */
 a:focus-visible,
-button:focus-visible {
-  outline: 2px solid var(--blue);
-  outline-offset: 2px;
+button:focus-visible,
+summary:focus-visible {
+  outline: 2px solid var(--blue); /* 파란 테두리 (흰 배경 4.92:1, 회색 바탕 4.46:1 — 테두리는 3:1 이상이면 됨) */
+  outline-offset: 2px;            /* 테두리를 요소에서 살짝 띄움 */
 }
 
 /* 제목처럼 스크립트가 포커스를 옮기는 곳(tabindex="-1")은 키보드로 왔을 때만 테두리를 보여 줌 */
@@ -132,6 +140,7 @@ main.policy:focus-visible {
   display: inline-flex;        /* 아이콘과 글자를 가로로 */
   align-items: center;
   gap: 8px;
+  min-height: 44px;            /* 손가락으로 누르기 쉬운 높이 (44px 이상) */
   color: var(--text);
   font-size: 19px;
   font-weight: 800;            /* 아주 굵게 */
@@ -161,7 +170,10 @@ main.policy:focus-visible {
 }
 
 .doc-nav a {
-  display: block;
+  display: flex;               /* 글자를 버튼 가운데에 */
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;            /* 누르기 쉬운 높이 (44px 이상) */
   padding: 8px 18px;
   border-radius: 9px;
   color: var(--text-sub);      /* 고르지 않은 문서: 회색 글자 (연회색 바탕 6.45:1) */
@@ -189,6 +201,7 @@ main.policy:focus-visible {
   display: inline-flex;
   align-items: center;
   gap: 4px;
+  min-height: 44px;            /* 누르기 쉬운 높이 (44px 이상) */
   padding: 8px 14px 8px 8px;
   border-radius: 10px;
   color: var(--text-sub);
@@ -236,10 +249,11 @@ main.policy:focus-visible {
 }
 
 .doc-lead {                    /* 제목 아래 설명 */
+  max-width: 40em;             /* 한 줄이 너무 길면 읽기 힘들어서 40글자 안팎으로 */
   margin: 20px 0 0;
-  color: var(--text-sub);
+  color: var(--text-sub);      /* 흰 배경 7.11:1 */
   font-size: 18px;
-  line-height: 1.7;
+  line-height: 1.6;            /* 문단 줄 간격 (사이트 공통 1.6) */
 }
 
 /* 왼쪽 목차 + 오른쪽 본문 */
@@ -263,11 +277,12 @@ main.policy:focus-visible {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  min-height: 44px;            /* 누르는 버튼이라 44px 이상 */
   margin: 0 0 4px;
-  padding: 6px 12px;
+  padding: 8px 12px;           /* 4px 배수 여백 (목차 링크와 글자 시작 위치를 맞춤) */
   border-radius: 8px;
-  color: var(--text-weak);     /* 흰 바탕이라 흐린 글자도 4.62:1 */
-  font-size: 14px;
+  color: var(--text-sub);      /* 누르는 곳이라 흐린 글자 대신 보조 글자색 (흰 배경 7.11:1) */
+  font-size: 15px;             /* 버튼 글자 15px 이상 */
   font-weight: 700;
   list-style: none;            /* 브라우저 기본 ▶ 표시 없앰 */
   cursor: pointer;             /* 누를 수 있다는 손가락 커서 */
@@ -309,7 +324,7 @@ main.policy:focus-visible {
 
 .toc a {
   display: block;
-  padding: 7px 12px;
+  padding: 8px 12px;           /* 4px 배수 여백 (한 줄 높이 38px) */
   border-radius: 8px;
   color: var(--text-sub);
   font-size: 15px;
@@ -322,40 +337,55 @@ main.policy:focus-visible {
   color: var(--text);
 }
 
+/* 지금 읽고 있는 조항 (policy_script.js가 스크롤 위치를 보고 aria-current="true"를 붙임)
+   색만으로 구분하지 않도록 연파랑 바탕 + 왼쪽 파란 막대 + 굵기로 함께 표시 */
+.toc a[aria-current="true"] {
+  background-color: var(--blue-light);   /* 연파랑 바탕 */
+  box-shadow: inset 3px 0 0 var(--blue); /* 왼쪽 파란 막대 (모양으로도 구분) */
+  color: var(--blue);                    /* 파란 글자 (연파랑 위 4.53:1) */
+  font-weight: 600;                      /* 조금 굵게 (700이면 넓어져서 긴 조항 이름이 두 줄로 바뀌며 목차가 흔들림) */
+}
+
+.toc a[aria-current="true"]:hover {
+  color: var(--blue-dark);     /* 마우스를 올리면 조금 진하게 (연파랑 위 6.4:1) */
+}
+
 .toc a:focus-visible {
   outline-offset: -2px;        /* 목차는 테두리를 안쪽에 그려 잘리지 않게 */
 }
 
 /* ===== 조항 ===== */
 .doc-body {
-  max-width: 760px;            /* 한 줄이 너무 길면 읽기 힘들어서 폭을 제한 */
-  color: var(--text-body);
-  font-size: 17px;             /* 본문은 17px */
-  line-height: 1.75;
+  max-width: 42em;             /* 한 줄이 40글자 안팎이 되게 폭을 제한 (16px × 42 = 672px, 길면 다음 줄을 찾기 힘듦) */
+  color: var(--text-body);     /* 긴 본문 글자 (흰 배경 11:1) */
+  font-size: 16px;             /* 본문 16px (사이트 공통 본문 크기) */
+  line-height: 1.7;            /* 법률 문서처럼 빽빽한 긴 글이라 공통 1.6보다 조금 넉넉하게 */
 }
 
 .clause + .clause,
 .summary + .clause {
-  margin-top: 48px;            /* 조항 사이 간격 */
+  margin-top: 48px;            /* 조항 사이 간격: 제목 아래(12px)보다 훨씬 커서 조항이 덩어리로 보임 */
 }
 
 .doc-body h2 {
-  margin: 0 0 16px;
+  margin: 0 0 12px;            /* 제목은 바로 아래 본문에 붙여 둠 (위 간격 48px > 아래 12px) */
   color: var(--text);
-  font-size: 22px;
+  font-size: 22px;             /* 본문(16px)보다 확실히 크게 */
   font-weight: 700;
-  line-height: 1.45;
+  line-height: 1.4;            /* 제목이 두 줄이 돼도 줄 사이가 벌어져 보이지 않게 */
+  letter-spacing: -0.2px;      /* 큰 글자는 자간을 살짝 좁혀 단단하게 */
 }
 
 .doc-body h3 {
-  margin: 28px 0 8px;
+  margin: 32px 0 8px;          /* 위 간격을 아래보다 크게 해서 다음 내용의 제목임이 보이게 */
   color: var(--text);
-  font-size: 18px;
+  font-size: 18px;             /* h2(22px)와 본문(16px) 사이 크기 */
   font-weight: 700;
+  line-height: 1.45;           /* 제목 줄 간격 (본문 1.7보다 좁게) */
 }
 
 .doc-body p {
-  margin: 0 0 12px;
+  margin: 0 0 16px;            /* 문단 사이 간격 (한 줄 높이의 약 60%) */
 }
 
 .doc-body p:last-child {
@@ -376,11 +406,12 @@ main.policy:focus-visible {
 }
 
 .items > li + li {
-  margin-top: 10px;            /* 항 사이 간격 */
+  margin-top: 12px;            /* 항 사이 간격 (항마다 한 덩어리로 보이게) */
 }
 
 .items > li::marker {
-  color: var(--text-sub);
+  color: var(--text-sub);      /* 번호는 본문보다 살짝 옅게 (흰 배경 7.11:1) */
+  font: 600 1.2em/1.2 "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; /* ①②③이 한글 높이만큼 크고 또렷하게 (기본 글꼴은 동그라미 숫자가 작고 가늘게 나옴). 줄 높이 1.2를 같이 적어 첫 줄만 높아지지 않게 */
 }
 
 .subitems {                    /* 호 번호 1. 2. 3. */
@@ -390,7 +421,7 @@ main.policy:focus-visible {
 }
 
 .subitems > li + li {
-  margin-top: 6px;
+  margin-top: 8px;             /* 호 사이 간격 (항 사이 12px보다 좁게 해서 묶음으로 보이게) */
 }
 
 .bullets {                     /* 점 목록 */
@@ -400,7 +431,7 @@ main.policy:focus-visible {
 }
 
 .bullets > li + li {
-  margin-top: 8px;
+  margin-top: 12px;            /* 점 목록은 문장이 길어서 항 사이와 같은 간격 */
 }
 
 li::marker {
@@ -469,10 +500,14 @@ code {
 
 .data-table th,
 .data-table td {
-  padding: 12px 16px;
+  padding: 14px 16px;          /* 여러 줄인 칸이 많아서 위아래를 조금 넉넉하게 (줄끼리 덜 붙어 보이게) */
   border-bottom: 1px solid var(--line);
   text-align: left;
   vertical-align: top;         /* 글이 긴 칸이 있어도 윗줄을 맞춤 */
+}
+
+.cell-label {                  /* 휴대폰에서 줄을 카드처럼 쌓을 때만 보이는 칸 이름 (아래 600px 이하) */
+  display: none;               /* 넓은 화면에서는 머리글 줄이 있어서 숨김 */
 }
 
 .data-table thead th {
@@ -526,6 +561,7 @@ code {
 .contact-list dd {
   margin: 0;
   color: var(--text);
+  overflow-wrap: anywhere;     /* 긴 이메일 주소도 칸을 넘지 않고 줄을 바꿈 */
 }
 
 /* ===== 다음 문서로 가는 큰 링크 ===== */
@@ -611,7 +647,7 @@ code {
   }
 
   .doc-nav a {
-    padding: 9px 12px;
+    padding: 8px 12px;         /* 좌우 여백만 줄임 (높이는 min-height 44px 그대로) */
   }
 
   .doc-nav li {
@@ -629,6 +665,7 @@ code {
 
   .toc {
     position: static;          /* 위에 붙이지 않음 */
+    max-width: 42em;           /* 태블릿에서 아래 본문 칸(42em)과 오른쪽 끝을 맞춤 */
     max-height: none;
     overflow: visible;
     padding: 6px;
@@ -643,6 +680,12 @@ code {
     padding: 0 0 6px;
   }
 
+  .toc a {
+    display: flex;             /* 글자를 세로 가운데에 */
+    align-items: center;
+    min-height: 44px;          /* 손가락으로 누르기 쉬운 높이 (44px 이상) */
+  }
+
   .toc a:hover,
   .toc-title:hover {
     background-color: white;   /* 회색 상자 위에서는 흰 배경으로 강조 */
@@ -650,9 +693,14 @@ code {
 
   .toc-title {
     margin: 0;
-    padding: 12px;             /* 누르기 쉬운 크기 (목차 링크와 글자 시작 위치를 맞춤) */
-    color: var(--text);        /* 회색 바탕이라 --text-weak 대신 진한 글자 */
+    padding: 12px;             /* 누르기 쉬운 크기 48px (목차 링크와 글자 시작 위치를 맞춤) */
+    color: var(--text);        /* 회색 바탕이라 진한 글자 (15:1) */
     font-size: 16px;
+  }
+
+  .clause + .clause,
+  .summary + .clause {
+    margin-top: 40px;          /* 좁은 화면은 조항 사이를 조금 줄여 너무 길어지지 않게 */
   }
 
   .doc-head {
@@ -697,13 +745,57 @@ code {
     grid-template-columns: minmax(0, 1fr); /* 요약 카드도 한 줄에 하나 */
   }
 
+  /* 표: 칸이 좁으면 한 줄에 몇 글자 안 들어가 잘게 끊기므로, 줄마다 카드처럼 쌓음 (줄 제목 → 내용)
+     HTML에 role(table, row, rowheader, cell…)을 적어 두어 모양을 바꿔도 화면 낭독기에는 그대로 표로 읽힘 */
+  .data-table,
+  .data-table tbody,
+  .data-table tr,
   .data-table th,
   .data-table td {
-    padding: 10px 12px;        /* 표 칸 여백 줄임 */
+    display: block;            /* 표 칸을 위아래로 쌓음 */
+  }
+
+  .data-table thead {
+    position: absolute;        /* 머리글 줄은 화면에서만 숨김 (화면 낭독기는 그대로 읽음) */
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+  }
+
+  .data-table tbody tr {
+    padding: 14px 16px;        /* 줄 하나가 카드 하나 */
+    border-bottom: 1px solid var(--line); /* 줄 사이 구분선 */
+  }
+
+  .data-table tbody tr:last-child {
+    border-bottom: none;       /* 마지막 줄은 둥근 테두리와 겹치지 않게 */
+  }
+
+  .data-table th,
+  .data-table td,
+  .data-table tbody th,
+  .data-table.fit-head tbody th {
+    width: auto;               /* 넓은 화면의 칸 너비(30%, 1%)를 풀어 한 줄을 다 씀 */
+    padding: 0;                /* 여백은 줄(tr)이 가짐 */
+    border-bottom: none;       /* 선은 줄(tr)에 한 번만 */
+    white-space: normal;       /* 쿠키 이름 칸의 줄바꿈 금지(nowrap)를 풂 */
   }
 
   .data-table tbody th {
-    width: 34%;
+    margin-bottom: 4px;        /* 줄 제목과 내용 사이 */
+  }
+
+  .data-table td + td {
+    margin-top: 12px;          /* 내용 칸이 둘인 표(위탁, 쿠키)에서 칸 사이 */
+  }
+
+  .cell-label {
+    display: block;            /* 칸 이름을 내용 위에 한 줄로 (넓은 화면의 머리글 줄 대신) */
+    color: var(--text-sub);    /* 흰 배경 7.11:1 */
+    font-size: 13px;           /* 작은 라벨 13px */
+    font-weight: 600;          /* 내용 글자(보통 굵기)와 구분되게 조금 굵게 */
   }
 
   .contact-list {

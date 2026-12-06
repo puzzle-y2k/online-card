@@ -4,15 +4,17 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <!-- 페이지 제목과 설명 태그는 하나씩만 둔다. 서버가 /c/주소 페이지를 보낼 때 이 둘을 그 명함의 제목·설명으로 바꿔 끼우고,
-         공유 미리보기(OG)·검색용 정보(JSON-LD)·명함 정보(cardData)를 이 머리말 끝에 넣어 준다 (server/seo.js) -->
+         공유 미리보기(OG)·명함 정보(cardData)를 이 머리말 끝에 넣어 준다 (server/cardpage.js).
+         정식 서비스가 아니라서 검색엔진에는 올리지 않는다 (robots noindex) -->
+    <meta name="robots" content="noindex">
     <title>온라인 명함</title>
     <meta name="description" content="QR 한 번으로 열리는 온라인 명함이에요.">
     <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
     <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
     <!-- 앱 정보 파일(site.webmanifest)은 일부러 넣지 않음: 시작 주소가 대시보드라서, 명함을 홈 화면에 추가하면 이 명함 대신 대시보드가 열리기 때문 -->
     <meta name="theme-color" content="#FFFFFF">
-    <link rel="stylesheet" href="template_style.css">
-    <link rel="stylesheet" href="view_style.css">
+    <link rel="stylesheet" href="css/template_style.css">
+    <link rel="stylesheet" href="css/view_style.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.3.1/css/all.min.css" integrity="sha512-QeR2VH+lsBE5LSAe1Q5EnTBbe7XTBubt8dG93Y7gidSgdMCr8nVqKcfKAMyN96SV8KDbZVTDXChatu5G2KQGzg==" crossorigin="anonymous" referrerpolicy="no-referrer">
 </head>
 <body class="view-page">
@@ -23,7 +25,7 @@
          '#값'만 있는 링크는 쓰지 않는다 (누르면 이 명함이 아니라 첫 화면으로 가 버림) -->
     <main class="view">
         <!-- 1. 명함: template_script.js의 renderCard가 그린다 (명함 주인 이름이 이 페이지의 h1)
-             명함 주인만 알면 되는 '검색 노출 켜짐/꺼짐' 줄은 그리지 않고, 받는 사람에게 쓸모 있는 수정 날짜만 아래에 따로 보여 준다 -->
+             명함 아래에는 받는 사람에게 쓸모 있는 수정 날짜만 따로 보여 준다 -->
         <article class="mcard" hidden></article>
         <p class="view-updated" hidden>최종 수정 <time></time></p>
 
@@ -69,8 +71,9 @@
             <!-- 먼저 할 일 (상황마다 하나만 보임). 글자는 view_script.js가 채움
                  ① 주소를 고쳐서 다시 열기: 없는 주소(/c/…), 잘린 옛 주소(view.html#…) -->
             <form class="state-form" hidden novalidate>
-                <label class="state-label" for="stateAddress"></label>
-                <input class="state-input" id="stateAddress" type="text" inputmode="url" autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="stateAddressError">
+                <!-- 칸 이름은 view_script.js가 .state-label-text에 채움. 꼭 입력해야 하는 칸이라 * 표시(화면 낭독기는 required로 '필수'를 읽음) -->
+                <label class="state-label" for="stateAddress"><span class="state-label-text"></span> <span class="req" aria-hidden="true">*</span></label>
+                <input class="state-input" id="stateAddress" type="text" inputmode="url" autocomplete="off" autocapitalize="none" spellcheck="false" required aria-describedby="stateAddressError">
                 <p class="state-error" id="stateAddressError" role="alert"></p>
                 <button type="submit" class="btn state-submit"></button>
             </form>
@@ -104,13 +107,16 @@
         <!-- 온라인 명함 서비스 소개: 명함이 보일 때만 (안내 화면에는 같은 버튼이 이미 있음) -->
         <div class="promo" hidden>
             <p class="promo-brand"><img src="assets/favicon.svg" alt="" width="24" height="24"> 온라인 명함</p>
-            <p class="promo-text">QR 한 번으로 열리고, 검색·AI가 다시 찾아 주는 명함</p>
+            <p class="promo-text">QR 한 번으로 열리는 <span class="nowrap">나만의 온라인 명함</span></p>
             <a class="promo-cta" href="index.html" data-signup>나도 무료로 온라인 명함 만들기 <i class="fa-solid fa-chevron-right" aria-hidden="true"></i></a>
         </div>
-        <ul class="footer-links">
-            <li><a href="policy.html#terms">이용약관</a></li>
-            <li><a href="policy.html#privacy">개인정보 처리방침</a></li>
-        </ul>
+        <!-- 약관 링크 묶음: 화면 낭독기의 '랜드마크' 목록에서 바로 찾아갈 수 있게 nav로 감쌈 (목록 점을 없애도 목록으로 읽게 role="list") -->
+        <nav class="footer-nav" aria-label="약관과 정책">
+            <ul class="footer-links" role="list">
+                <li><a href="policy.html#terms">이용약관</a></li>
+                <li><a href="policy.html#privacy">개인정보 처리방침</a></li>
+            </ul>
+        </nav>
         <!-- 열람 통계 안내: 통계를 세는 서버 모드(/c/주소) 명함에서만 보임 -->
         <p class="footer-note" hidden>이 명함은 열린 횟수만 세고, 누가 봤는지는 저장하지 않아요. <a href="policy.html#privacy-stats">열람 통계 안내</a></p>
     </footer>
@@ -152,9 +158,9 @@
 
     <!-- 불러오는 순서: 서버 연결 도우미 → 명함 그리기 공용 코드 → 이 페이지 코드
          QR 라이브러리(qrcode-generator 1.4.4, MIT, card.html과 같은 파일·무결성 해시)는 QR 창을 열 때만 쓰므로 맨 뒤에 둬서 명함이 먼저 그려지게 함 -->
-    <script src="api_script.js"></script>
-    <script src="template_script.js"></script>
-    <script src="view_script.js"></script>
+    <script src="js/api_script.js"></script>
+    <script src="js/template_script.js"></script>
+    <script src="js/view_script.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js" integrity="sha512-ZDSPMa/JM1D+7kdg2x3BsruQ6T/JpJo3jWDWkCZsP+5yVyp1KfESqLI+7RqB5k24F7p2cV7i2YHh/890y6P6Sw==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 </body>
 </html>

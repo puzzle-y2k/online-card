@@ -4,7 +4,7 @@
     {
       "id": "mwzxhxnf35un3p",
       "template": "soft",
-      "photo": "mx5o6vz7hy1vj8",
+      "photo": "",
       "name": "남도규",
       "title": "AI컴퓨터학과",
       "company": "경남정보대",
@@ -15,7 +15,6 @@
       "showEmail": true,
       "showSns": true,
       "showPortfolio": true,
-      "searchable": true,
       "publishedAt": "2026.11.27",
       "updatedAt": "2026.12.02",
       "sns": [
@@ -34,22 +33,9 @@
       ],
       "portfolio": [
         {
-          "kind": "file",
-          "id": "mx031sndvbozyk",
-          "name": "겨울이 되면 강아지가 일상에서 겪기 쉬운 불….jpg",
-          "size": 270795,
-          "title": "포트폴리오 1"
-        },
-        {
           "kind": "link",
           "title": "영상 포트폴리오",
           "url": "https://www.youtube.com/watch?v=h7HUn-Sc740"
-        }
-      ],
-      "consents": [
-        {
-          "on": true,
-          "at": "2026.11.27"
         }
       ]
     }
@@ -62,8 +48,7 @@
       "locks": [
         "company",
         "template"
-      ],
-      "searchable": false
+      ]
     },
     "employees": [
       {

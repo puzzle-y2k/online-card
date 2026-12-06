@@ -123,7 +123,89 @@ function showDoc(moveFocus) {
   } else if (moveFocus && (found.exact || changed)) {
     focusDocTitle(found.page);                         // 문서를 고르면 그 문서 맨 위 제목으로
   }
+
+  pinnedHeading = found.target;                        // 바로 간 조항 (없으면 null): 페이지 끝이라 위로 다 못 올라와도 목차에 그 조항을 표시
+  pinnedScrollY = window.scrollY;                      // 그때의 스크롤 위치 (사용자가 스크롤하면 기억을 버림)
+  markReadingClause();                                 // 목차에 지금 읽는 조항 표시
 }
+
+// ===== 목차에 '지금 읽는 조항' 표시 =====
+// 화면 위쪽 기준선(조항으로 갔을 때 제목이 멈추는 높이보다 조금 아래)을 지나간 마지막 조항 제목을 '지금 읽는 조항'으로 보고,
+// 그 조항의 목차 링크에 aria-current="true"를 붙인다. (CSS가 연파랑 바탕 + 왼쪽 파란 막대로 표시, 화면 낭독기는 '현재 항목'이라고 읽음)
+// 넓은 화면에서는 목차가 왼쪽에 붙어 있어서, 긴 문서를 읽는 동안 지금 어디쯤인지 한눈에 보인다.
+let pinnedHeading = null;                              // 목차·주소로 바로 간 조항 제목 (showDoc이 정함)
+let pinnedScrollY = 0;                                 // 그때의 스크롤 위치
+let markQueued = false;                                // 이미 다음 화면 그리기 때 계산하기로 했는지 (스크롤 이벤트는 아주 자주 와서 한 번만)
+
+// 그 제목이 속한 목차 링크 (h3처럼 목차에 없는 제목이면 그 제목이 든 조항의 h2 링크)
+function tocLinkFor(heading, links) {
+  const clause = heading.closest('.clause, .summary');                    // 제목이 든 조항 section
+  const clauseTitle = clause ? clause.querySelector('h2') : null;         // 그 조항의 제목 (없으면 null)
+  const ids = [heading.id, clauseTitle ? clauseTitle.id : ''];            // 제목 자신 → 조항 제목 순서로 찾음
+  for (const id of ids) {
+    const link = links.find(function (item) { return item.getAttribute('href') === '#' + id; });
+    if (link) return link;
+  }
+  return null;
+}
+
+// 목차 안에서만 스크롤해서 표시한 링크가 보이게 함 (넓은 화면에서 목차가 화면보다 길어 목차 안에 스크롤이 생겼을 때)
+function keepTocLinkVisible(link) {
+  const toc = link.closest('.toc');
+  if (!toc || toc.scrollHeight <= toc.clientHeight) return; // 목차가 다 보이면 할 일 없음 (휴대폰처럼 목차가 펼쳐져 있을 때도)
+  const top = link.offsetTop;                                // 목차(sticky라 기준 상자) 맨 위에서 링크까지
+  const bottom = top + link.offsetHeight;
+  if (top < toc.scrollTop) {
+    toc.scrollTop = top - 8;                                 // 위로 가려졌으면 위로 (8px 여유)
+  } else if (bottom > toc.scrollTop + toc.clientHeight) {
+    toc.scrollTop = bottom - toc.clientHeight + 8;           // 아래로 가려졌으면 아래로
+  }
+}
+
+function markReadingClause() {
+  markQueued = false;
+  const doc = docOf(currentPage);
+  if (!doc) return;
+  const links = Array.from(doc.querySelectorAll('.toc a[href^="#"]'));     // 지금 문서의 목차 링크
+  const headings = links.map(function (link) {
+    return document.getElementById(link.getAttribute('href').slice(1));   // 링크가 가리키는 조항 제목
+  });
+
+  let current = null;
+  const scroller = document.documentElement;
+  if (pinnedHeading && Math.abs(window.scrollY - pinnedScrollY) < 2) {
+    current = tocLinkFor(pinnedHeading, links);              // 방금 바로 간 조항 (페이지 끝 조항이라 기준선까지 못 올라와도)
+  } else {
+    pinnedHeading = null;                                    // 사용자가 스크롤했으면 위치로 판단
+    const line = Math.max((parseFloat(getComputedStyle(scroller).scrollPaddingTop) || 0) + 48, window.innerHeight * 0.3); // 기준선: 화면 위에서 30% 높이 (조항 제목이 멈추는 높이 + 48px보다는 아래) — 화면 대부분을 차지한 조항이 표시되게
+    headings.forEach(function (heading, index) {
+      if (heading && heading.getBoundingClientRect().top <= line) current = links[index]; // 기준선을 지난 마지막 제목
+    });
+    if (!current && links.length) current = links[0];        // 첫 조항 제목이 아직 기준선 아래(문서 맨 위)면 첫 조항을 표시
+    if (links.length && window.scrollY > 0 && window.innerHeight + window.scrollY >= scroller.scrollHeight - 2) {
+      current = links[links.length - 1];                     // 맨 끝까지 내렸으면 마지막 조항 (짧아서 기준선까지 못 올라오므로)
+    }
+  }
+
+  links.forEach(function (link) {
+    if (link === current) {
+      link.setAttribute('aria-current', 'true');             // 지금 읽는 조항
+    } else {
+      link.removeAttribute('aria-current');
+    }
+  });
+  if (current) keepTocLinkVisible(current);
+}
+
+// 스크롤·창 크기가 바뀌면 다음 화면 그리기 때 한 번만 다시 계산
+function queueMark() {
+  if (markQueued) return;
+  markQueued = true;
+  window.requestAnimationFrame(markReadingClause);
+}
+
+window.addEventListener('scroll', queueMark, { passive: true }); // passive: 스크롤을 막지 않는다고 알려 부드럽게
+window.addEventListener('resize', queueMark);
 
 // 지금 보고 있는 문서의 링크를 다시 누르면 (#값이 같아 hashchange가 안 일어나므로) 직접 맨 위로 보냄
 docLinks.forEach(function (link) {

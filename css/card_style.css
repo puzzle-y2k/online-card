@@ -46,11 +46,21 @@ body {
   background-color: var(--bg); /* 연회색 배경 */
   color: var(--text);          /* 기본 글자색 */
   font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; /* 맥·윈도우 기본 고딕체 */
+  font-size: 16px;             /* 기본 글자 크기 (다른 페이지와 같게) */
+  line-height: 1.5;            /* 기본 줄 간격: 두 줄이 넘는 안내도 줄이 붙어 보이지 않게 (버튼처럼 한 줄인 곳은 따로 정함) */
   word-break: keep-all;        /* 한글은 낱말 중간에서 줄을 바꾸지 않음 ('늘었어/요' 방지) */
   overflow-wrap: break-word;   /* 그래도 넘치는 긴 글자(주소 등)는 줄을 바꿈 */
+  -webkit-text-size-adjust: 100%; /* 휴대폰을 가로로 돌려도 글자가 멋대로 커지지 않게 */
 }
 
-/* 키보드(Tab)로 이동했을 때 지금 위치가 보이도록 파란 테두리 표시 */
+/* 키보드(Tab)로 이동했을 때 지금 위치가 보이도록 파란 테두리 표시
+   :where()는 우선순위가 0이라, 아래에서 따로 정한 테두리(입력칸·메뉴·스위치 등)가 있으면 그것이 이김.
+   따로 정하지 않은 요소(새로 더한 버튼·링크·tabindex 칸)도 브라우저 기본 대신 같은 파란 테두리가 보이게 하는 안전망 */
+:where(:focus-visible) {
+  outline: 2px solid var(--blue); /* 파란 테두리 (흰 배경 4.92:1, 회색 배경에서도 3:1 이상) */
+  outline-offset: 2px;            /* 요소에서 살짝 띄움 */
+}
+
 a:focus-visible,
 button:focus-visible {
   outline: 2px solid var(--blue); /* 파란 테두리 */
@@ -98,6 +108,16 @@ button:focus-visible {
   gap: 2px;               /* 메뉴 사이 간격 */
 }
 
+/* 메뉴 묶음 목록 (card.html의 .menu 안 ul.menu-list): 목록 점·들여쓰기 없이 링크를 세로로 쌓음 */
+.menu-list {
+  display: flex;          /* 링크를 flex로 쌓기 */
+  flex-direction: column; /* 세로로 */
+  gap: 2px;               /* 메뉴 사이 간격 (.menu의 gap과 같게) */
+  margin: 0;              /* 목록 기본 여백 없앰 */
+  padding: 0;             /* 목록 기본 들여쓰기 없앰 */
+  list-style: none;       /* 목록 점 없앰 */
+}
+
 .menu-title {
   margin: 20px 12px 6px;  /* 위쪽에 그룹 사이 간격 */
   font-size: 13px;        /* 작은 글자 */
@@ -110,10 +130,12 @@ button:focus-visible {
   display: flex;           /* 아이콘과 글자를 가로로 */
   align-items: center;     /* 세로 가운데 정렬 */
   gap: 12px;               /* 아이콘과 글자 사이 간격 */
-  padding: 12px;           /* 누르기 쉬운 크기 */
+  min-height: 44px;        /* 누름 영역 44px 이상 */
+  padding: 10px 12px;      /* 누르기 쉬운 크기 */
   border-radius: 10px;     /* 모서리 둥글게 */
   font-size: 15px;         /* 글자 크기 */
   font-weight: 500;        /* 보통 굵기 */
+  line-height: 1.4;        /* 한 줄 메뉴 글자 */
   color: var(--text-sub);  /* 기본은 회색 글자 */
   text-decoration: none;   /* 링크 밑줄 없앰 */
 }
@@ -161,6 +183,7 @@ button:focus-visible {
 .side-foot {
   display: flex;
   flex-direction: column;
+  flex-shrink: 0;                      /* 창이 낮아도 줄어들지 않음 (줄어드는 쪽은 위의 메뉴 목록) */
   gap: 4px;
   margin-top: auto;                    /* 메뉴 바 맨 아래로 밀어냄 */
   padding-top: 16px;
@@ -180,8 +203,9 @@ button:focus-visible {
   align-items: center;
   gap: 4px 6px;
   margin: 0;
-  font-size: 13px;
+  font-size: 14px;                     /* 안내 제목 (13px → 14px, 읽기 쉽게) */
   font-weight: 700;
+  line-height: 1.4;                    /* 두 줄이 돼도 붙어 보이지 않게 */
   color: var(--text);
 }
 
@@ -201,14 +225,9 @@ button:focus-visible {
 
 .mode-help {
   margin: 6px 0 0;
-  font-size: 12px;
-  line-height: 1.5;
-  color: var(--text-sub);
-}
-
-.mode-help a {
-  color: var(--blue);                  /* 회색 배경 위 파랑 (4.55:1) */
-  font-weight: 700;
+  font-size: 14px;                     /* 보조 안내는 14px 이상 (12px은 너무 작음) */
+  line-height: 1.5;                    /* 보조 설명 줄 간격 */
+  color: var(--text-sub);              /* 회색 배경 위라서 --text-sub (6.6:1) */
 }
 
 .user-chip {                           /* 내 정보: 이름 첫 글자 동그라미 + 이름 + 이메일 (누르면 계정 화면) */
@@ -261,8 +280,60 @@ button:focus-visible {
 }
 
 .user-email {
-  font-size: 12px;
+  font-size: 13px;                     /* 메타 정보는 13px 이상 (12px → 13px) */
+  line-height: 1.4;                    /* 긴 이메일이 두 줄이 돼도 붙어 보이지 않게 */
   color: var(--text-sub);              /* 마우스를 올린 연회색 배경 위에서도 4.5:1 이상 */
+}
+
+/* 넓은 화면(메뉴 바가 왼쪽 세로): 창 높이가 낮으면 메뉴 목록만 스크롤하고,
+   아래 데모 안내·내 정보·로그아웃은 늘 보이게 함 (13인치 노트북 브라우저 창 높이 700~800px에서 로그아웃이 밀려 사라지던 문제) */
+@media (min-width: 769px) {
+  .menu {
+    flex: 1 1 auto;                    /* 남는 높이를 메뉴 목록이 차지 */
+    min-height: 132px;                 /* 아주 낮은 창에서도 메뉴 세 줄은 보이게 (그보다 낮으면 메뉴 바 전체가 스크롤) */
+    overflow-y: auto;                  /* 메뉴가 남는 높이보다 길면 메뉴 목록 안에서만 스크롤 */
+    scrollbar-width: thin;             /* 스크롤 막대가 보이는 환경(윈도우 등)에서도 메뉴 폭을 덜 차지하게 */
+  }
+
+  /* 더 내릴 메뉴가 있으면 메뉴 칸 아래 끝 안쪽에, 위로 올릴 메뉴가 있으면 위 끝 안쪽에 옅은 그림자
+     (스크롤 막대가 숨는 맥에서도 '메뉴가 더 있음'을 알 수 있게. card_script.js의 updateMenuFade가 data-vfade를 붙임)
+     글자 아래에 깔리는 그림자라 글자색 대비는 그대로 (가장 진한 곳에서도 5:1 이상) */
+  .menu[data-vfade="bottom"] {
+    box-shadow: inset 0 -14px 12px -12px rgba(25, 31, 40, 0.22);
+  }
+
+  .menu[data-vfade="top"] {
+    box-shadow: inset 0 14px 12px -12px rgba(25, 31, 40, 0.22);
+  }
+
+  .menu[data-vfade="both"] {
+    box-shadow: inset 0 -14px 12px -12px rgba(25, 31, 40, 0.22), inset 0 14px 12px -12px rgba(25, 31, 40, 0.22);
+  }
+}
+
+/* 넓고 낮은 창(높이 960px 이하, 노트북 등): 여백을 조금씩 줄이고 데모 안내의 긴 설명 한 줄을 숨겨
+   메뉴 열 개가 되도록 스크롤 없이 보이게 함 (더 낮으면 메뉴 목록만 스크롤되고 로그아웃은 늘 보임) */
+@media (min-width: 769px) and (max-height: 960px) {
+  .sidebar {
+    padding-top: 12px;                 /* 메뉴 바 위 여백 24px → 12px */
+  }
+
+  .menu-title {
+    margin: 6px 12px 2px;              /* 묶음 사이 20px → 6px (메뉴 링크 자체 여백이 있어서 붙어 보이지 않음) */
+  }
+
+  .side-foot {
+    padding-top: 8px;                  /* 구분선 아래 여백 16px → 8px */
+  }
+
+  .mode-note {
+    margin-bottom: 2px;
+    padding: 8px 12px;                 /* 데모 안내 상자를 얇게 */
+  }
+
+  .mode-help {
+    display: none;                     /* 낮은 창에서는 '서버를 켜면 …' 한 줄을 숨겨 로그아웃까지 보이게 함 */
+  }
 }
 
 /* ===== 본문 (오른쪽) ===== */
@@ -275,13 +346,17 @@ button:focus-visible {
 
 .content h1 {
   margin: 0 0 8px;         /* 아래쪽만 살짝 띄움 */
-  font-size: 26px;         /* 큰 제목 */
-  font-weight: 700;        /* 굵게 */
+  font-size: 28px;         /* 화면 제목: 카드 제목(19px)보다 확실히 크게 */
+  font-weight: 800;        /* 큰 화면 제목은 가장 굵게 (로그인·약관·404 페이지 제목과 같은 굵기, 카드 제목 700과 위계 구분) */
+  line-height: 1.3;        /* 큰 제목은 줄 간격을 좁게 */
+  letter-spacing: -0.01em; /* 큰 글자는 자간을 살짝 좁혀 한 덩어리로 보이게 */
 }
 
 .desc {
+  max-width: 40em;         /* 긴 설명은 한 줄이 너무 길지 않게 (16px × 40 = 640px) */
   margin: 0 0 24px;        /* 설명 아래에 카드와 간격 */
   font-size: 16px;         /* 글자 크기 */
+  line-height: 1.6;        /* 본문 줄 간격 */
   color: var(--text-sub);  /* 회색 글자 */
 }
 
@@ -311,9 +386,10 @@ button:focus-visible {
 }
 
 :where(.box) h2 {          /* 카드 소제목 (:where로 우선순위를 낮춰 다른 규칙이 쉽게 덮어쓰게) */
-  margin: 0 0 16px;
-  font-size: 18px;
+  margin: 0 0 16px;        /* 제목 아래 간격 (위 간격은 카드 안쪽 여백 24px가 더 큼) */
+  font-size: 19px;         /* 화면 제목(28px)과 작은 제목(16px) 사이 */
   font-weight: 700;
+  line-height: 1.4;        /* 두 줄이 돼도 한 덩어리로 보이게 */
 }
 
 .box-head {                /* 카드 소제목 줄: 제목 왼쪽, 보조 글자·버튼 오른쪽 */
@@ -330,14 +406,16 @@ button:focus-visible {
 }
 
 .box-sub {
-  font-size: 13px;
-  color: var(--text-weak); /* 흐린 보조 글자 (흰 카드 위) */
+  font-size: 13px;         /* 메타 정보 (기간·개수): 13px */
+  line-height: 1.5;        /* 읽기 편한 줄 간격 */
+  color: var(--text-weak); /* 흐린 보조 글자: 흰 카드 위의 짧은 메타라서 그대로 (4.62:1) */
 }
 
 .box-desc {
+  max-width: 40em;         /* 한 줄이 너무 길지 않게 (15px × 40 = 600px) */
   margin: -8px 0 16px;     /* 소제목 바로 아래 설명 */
-  font-size: 14px;
-  line-height: 1.6;
+  font-size: 15px;         /* 카드의 주 설명은 15px (14px → 15px) */
+  line-height: 1.6;        /* 본문 줄 간격 */
   color: var(--text-sub);
 }
 
@@ -349,13 +427,15 @@ button:focus-visible {
 
 .section-head h2 {
   margin: 0;
-  font-size: 18px;
+  font-size: 19px;         /* 카드 제목(h2)과 같은 크기 */
+  line-height: 1.4;        /* 두 줄이 돼도 붙어 보이지 않는 줄 간격 */
 }
 
 .sub-title {               /* 카드 안 작은 제목 (h3) */
-  margin: 20px 0 12px;
-  font-size: 15px;
+  margin: 24px 0 10px;     /* 위 간격을 아래보다 크게: 앞 내용과 떨어지고 뒤 내용과 묶여 보이게 */
+  font-size: 16px;         /* 카드 제목(19px)보다 작고 본문(15px)보다 크게 */
   font-weight: 700;
+  line-height: 1.4;        /* 두 줄이 돼도 붙어 보이지 않는 줄 간격 */
 }
 
 .badge {
@@ -364,8 +444,9 @@ button:focus-visible {
   border-radius: 999px;                /* 알약 모양 */
   background-color: var(--blue-light); /* 연파랑 배경 */
   color: var(--blue);                  /* 파란 글자 */
-  font-size: 13px;                     /* 작은 글자 */
+  font-size: 13px;                     /* 배지: 메타 글자 13px */
   font-weight: 600;                    /* 약간 굵게 */
+  line-height: 1.4;                    /* 한 줄 배지 */
 }
 
 .badge-gray {                          /* '예시 데이터' 같은 안내 배지 */
@@ -379,11 +460,12 @@ button:focus-visible {
   color: var(--blue);                  /* 개수는 파랗게 */
 }
 
-.note {                                /* 카드 아래쪽 작은 안내 */
+.note {                                /* 카드 아래쪽 보조 안내 */
+  max-width: 40em;                     /* 한 줄이 너무 길지 않게 */
   margin: 16px 0 0;
-  font-size: 13px;
+  font-size: 14px;                     /* 보조 설명은 14px 이상 (13px → 14px) */
   line-height: 1.6;
-  color: var(--text-weak);
+  color: var(--text-sub);              /* 문장으로 된 안내라 --text-weak 대신 진한 회색 (흰 바탕 7.1:1) */
 }
 
 .notice {                              /* 정보 안내 띠 */
@@ -395,12 +477,12 @@ button:focus-visible {
   border-radius: 12px;
   background-color: var(--blue-light);
   color: var(--text-sub);              /* 대비 6.55:1 */
-  font-size: 14px;
+  font-size: 15px;                     /* 꼭 읽어야 하는 안내라 본문 크기 (14px → 15px) */
   line-height: 1.6;
 }
 
 .notice i {
-  margin-top: 3px;
+  margin-top: 4px;                     /* 아이콘을 첫 줄 가운데에 (15px × 1.6 = 24px 줄 높이) */
   color: var(--blue);
 }
 
@@ -422,10 +504,14 @@ button:focus-visible {
 .empty h2 {
   margin: 16px 0 8px;
   font-size: 20px;
+  line-height: 1.4;                    /* 두 줄이 돼도 붙어 보이지 않는 줄 간격 */
 }
 
 .empty p {
-  margin: 0;
+  max-width: 40em;                     /* 한 줄이 너무 길지 않게 */
+  margin: 0 auto;                      /* 가운데 정렬 상태에서 폭을 줄여도 가운데에 */
+  font-size: 15px;                     /* 빈 상태 설명 */
+  line-height: 1.6;                    /* 본문 줄 간격 */
   color: var(--text-sub);
 }
 
@@ -433,8 +519,8 @@ button:focus-visible {
   margin: 0;
   padding: 24px 0;
   text-align: center;
-  font-size: 14px;
-  color: var(--text-weak);
+  font-size: 15px;                     /* 빈 상태 문구 (14px → 15px) */
+  color: var(--text-sub);              /* 빈 상태 문구는 --text-weak 대신 진한 회색 */
 }
 
 /* ===== 버튼 ===== */
@@ -443,6 +529,7 @@ button:focus-visible {
   align-items: center;            /* 세로 가운데 정렬 */
   justify-content: center;        /* 가로 가운데 정렬 */
   gap: 8px;                       /* 아이콘과 글자 사이 */
+  min-height: 48px;               /* 버튼 높이 48px 이상 (휴대폰 주 버튼 기준) */
   padding: 14px 24px;             /* 누르기 쉬운 크기 */
   border: none;                   /* button 기본 테두리 없앰 */
   border-radius: 12px;            /* 모서리 둥글게 */
@@ -451,6 +538,8 @@ button:focus-visible {
   font-family: inherit;           /* button은 글꼴을 물려받지 않아서 지정 */
   font-size: 16px;                /* 글자 크기 */
   font-weight: 600;               /* 약간 굵게 */
+  line-height: 1.25;              /* 한 줄 버튼 글자: <a>와 <button>의 높이를 똑같이 맞춤 */
+  text-align: center;             /* 두 줄이 되는 일이 있어도 가운데 */
   text-decoration: none;          /* 링크 밑줄 없앰 */
   cursor: pointer;                /* 손가락 커서 */
 }
@@ -477,10 +566,15 @@ button:focus-visible {
 }
 
 .btn:disabled,
-.btn:disabled:hover {                 /* 누를 수 없는 버튼 */
-  background-color: var(--line);
-  color: var(--text-weak);
+.btn:disabled:hover {                 /* 누를 수 없는 버튼: 채운 버튼(파랑·연회색)과 모양부터 다르게 해서 누를 수 있는 버튼보다 눈에 덜 띄게 */
+  background-color: white;            /* 채우지 않은 흰 바탕 (예전 진한 회색은 옆의 보조 버튼보다 더 눈에 띄었음) */
+  color: var(--text-sub);             /* 무슨 버튼인지는 읽히게 (흰 바탕 7.11:1) */
   cursor: not-allowed;
+}
+
+.btn:disabled:not([aria-busy="true"]) {
+  outline: 1px dashed var(--line-strong); /* 점선 테두리: 색만이 아니라 모양으로도 '지금은 못 누름'을 알림 (꺼진 버튼은 포커스를 받지 않아 포커스 테두리와 겹치지 않음) */
+  outline-offset: -1px;                /* 버튼 안쪽 가장자리에 그림 (outline이라 버튼 크기는 그대로) */
 }
 
 /* 처리 중인 버튼 (card_script.js의 setBusy가 disabled + aria-busy를 붙임): 회색으로 바꾸지 않고 원래 색 그대로 */
@@ -552,14 +646,16 @@ button:focus-visible {
 
 .btn-sm {                             /* 작은 버튼 (목록 안) */
   gap: 6px;
-  padding: 8px 12px;
+  min-height: 44px;                   /* 작아도 누름 영역은 44px 이상 */
+  padding: 10px 14px;                 /* 안쪽 여백 (높이는 min-height가 정함) */
   border-radius: 10px;
-  font-size: 14px;
+  font-size: 15px;                    /* 버튼 글자는 15px 이상 */
 }
 
 .btn-icon {                           /* 아이콘만 있는 버튼 (aria-label로 이름을 붙임) */
-  width: 36px;
-  height: 36px;
+  flex-shrink: 0;                     /* 줄이 좁아도 44px보다 작아지지 않게 */
+  width: 44px;                        /* 누름 영역 44×44px */
+  height: 44px;                       /* 누름 영역 높이 44px */
   padding: 0;
 }
 
@@ -589,7 +685,7 @@ button:focus-visible {
 }
 
 .picker label {
-  font-size: 14px;
+  font-size: 15px;                     /* 입력칸 이름과 같은 15px (14px → 15px) */
   font-weight: 600;
   color: var(--text-sub);
 }
@@ -598,6 +694,7 @@ button:focus-visible {
 .picker select {
   min-width: 240px;
   max-width: 100%;
+  min-height: 48px;                    /* 고르기 칸도 입력칸과 같은 48px */
   padding: 11px 14px;
   border: 1px solid var(--line-strong); /* 대비 3:1 이상인 테두리 */
   border-radius: 10px;
@@ -635,10 +732,12 @@ button:focus-visible {
 }
 
 .seg span {
-  display: block;
-  padding: 8px 16px;
+  display: flex;                      /* 글자를 세로 가운데에 */
+  align-items: center;                /* 세로 가운데 정렬 */
+  min-height: 44px;                   /* 누름 영역 44px 이상 */
+  padding: 0 18px;                    /* 안쪽 여백 (높이는 min-height가 정함) */
   border-radius: 9px;
-  font-size: 14px;
+  font-size: 15px;                    /* 버튼처럼 누르는 글자: 15px */
   font-weight: 600;
   color: var(--text-sub);
 }
@@ -685,13 +784,14 @@ button:focus-visible {
 
 .switch-text strong {
   font-size: 15px;
+  line-height: 1.5;                    /* 읽기 편한 줄 간격 */
   color: var(--text);
 }
 
 .switch-sub {
-  font-size: 13px;
+  font-size: 14px;                     /* 보조 설명은 14px 이상 (13px → 14px) */
   line-height: 1.5;
-  color: var(--text-weak);
+  color: var(--text-sub);              /* 문장으로 된 설명이라 --text-weak 대신 진한 회색 */
 }
 
 .switch {                             /* 체크박스를 스위치 모양으로 */
@@ -798,9 +898,10 @@ button:focus-visible {
   align-items: center;
   gap: 4px;
   margin: 0;
-  font-size: 13px;
+  font-size: 14px;                     /* 13px → 14px (숫자 아래 설명 한 줄) */
   font-weight: 600;
-  color: var(--text-weak);             /* 줄었거나 같으면 회색 */
+  line-height: 1.4;                    /* 두 줄이 돼도 붙어 보이지 않는 줄 간격 */
+  color: var(--text-sub);              /* 줄었거나 같으면 회색: 회색 칸(.kpi-list.small) 위에서도 4.5:1 이상 */
 }
 
 .kpi-delta.is-up {
@@ -870,8 +971,8 @@ button:focus-visible {
 }
 
 .chart-tick {
-  fill: var(--text-weak);              /* 눈금 숫자·날짜 (흰 배경 대비 4.62:1) */
-  font-size: 12px;
+  fill: var(--text-weak);              /* 눈금 숫자·날짜 (흰 배경 대비 4.62:1, 짧은 메타라 그대로) */
+  font-size: 13px;                     /* 12px → 13px (날짜는 44px 간격으로 건너뛰어서 겹치지 않음) */
   font-variant-numeric: tabular-nums;  /* 숫자 폭을 같게 */
 }
 
@@ -890,7 +991,7 @@ button:focus-visible {
 
 .chart-peak {
   fill: var(--text);                   /* 가장 큰 값 숫자 */
-  font-size: 12px;
+  font-size: 13px;                     /* 12px → 13px */
   font-weight: 700;
 }
 
@@ -904,7 +1005,8 @@ button:focus-visible {
   border-radius: 8px;
   background-color: var(--text);
   color: white;
-  font-size: 12px;
+  font-size: 13px;                     /* 날짜 글자 12px → 13px */
+  line-height: 1.4;                    /* 두 줄이 돼도 붙어 보이지 않는 줄 간격 */
   white-space: nowrap;
   pointer-events: none;                /* 말풍선이 마우스를 가로막지 않게 */
   transform: translate(-50%, -100%);   /* 막대 바로 위 가운데 */
@@ -932,21 +1034,29 @@ button:focus-visible {
 }
 
 .chart-hint {
+  flex: 1 1 200px;                     /* 남는 폭을 쓰고, 좁으면 '표로 보기'를 다음 줄로 */
   margin: 0;
-  font-size: 12px;
-  color: var(--text-weak);
+  font-size: 14px;                     /* 도움말은 14px 이상 (12px → 14px) */
+  line-height: 1.5;                    /* 읽기 편한 줄 간격 */
+  color: var(--text-sub);              /* 도움말 문장은 진한 회색 */
 }
 
 .chart-toggle {                        /* 표로 보기 */
-  padding: 6px 12px;
-  border: 1px solid var(--line-strong);
-  border-radius: 8px;
+  flex-shrink: 0;                      /* 버튼 글자가 줄바꿈되지 않게 */
+  min-height: 44px;                    /* 누름 영역 44px 이상 */
+  padding: 8px 16px;                   /* 안쪽 여백 (높이는 min-height가 정함) */
+  border: 1px solid var(--line-strong); /* 테두리만 있는 버튼: 흰 배경 3.04:1 */
+  border-radius: 10px;                  /* 모서리 둥글게 */
   background-color: white;
   color: var(--text-sub);
   font-family: inherit;
-  font-size: 13px;
+  font-size: 15px;                     /* 버튼 글자 15px */
   font-weight: 600;
   cursor: pointer;
+}
+
+.chart-toggle:hover {
+  background-color: var(--hover);      /* 마우스를 올리면 연회색 */
 }
 
 .chart .table-wrap {
@@ -1024,6 +1134,21 @@ button:focus-visible {
   font-weight: 600;
 }
 
+.data-table td > a {                   /* 표 안의 '열기'·'메일' 링크: 누름 영역을 넓힘 ('QR 저장'은 .link-btn) */
+  display: inline-flex;                /* 글자 크기와 상관없이 누름 영역을 잡을 수 있게 */
+  align-items: center;                 /* 세로 가운데 정렬 */
+  min-height: 44px;                    /* 누름 영역 높이 44px */
+  margin: -12px -10px;                 /* 넓힌 만큼 겹쳐서 글자 자리와 표의 줄 높이는 그대로 */
+  padding: 0 10px;                     /* 두 글자('메일')여도 누름 영역 폭이 44px 이상 */
+  font-size: 15px;                     /* 누르는 글자는 15px */
+}
+
+.data-table td > a:focus-visible,
+.link-btn:focus-visible {
+  outline-offset: -2px;                /* 누름 영역 안쪽에 테두리를 그려 옆 줄을 덮지 않게 */
+  border-radius: 8px;                  /* 둥근 테두리 */
+}
+
 .status-ok,
 .status-error,
 .status-dup {
@@ -1037,90 +1162,20 @@ button:focus-visible {
 .status-error { color: var(--red); }    /* 오류 (4.83:1) */
 .status-dup { color: var(--orange); }   /* 중복 (5.43:1) */
 
-.link-btn {                            /* 표 안의 글자 버튼 */
-  padding: 0;
+.link-btn {                            /* 글자 버튼 (표 안 'QR 저장', 계정의 '이메일 바꾸기') */
+  display: inline-flex;                /* 누름 영역을 글자보다 크게 잡을 수 있게 */
+  align-items: center;                 /* 세로 가운데 정렬 */
+  min-height: 44px;                    /* 누름 영역 높이 44px */
+  margin: -12px -10px;                 /* 넓힌 만큼 겹쳐서 글자 자리와 줄 높이는 그대로 */
+  padding: 0 10px;                     /* 누름 영역을 좌우로도 넓힘 */
   border: none;
   background: none;
   color: var(--blue);
   font-family: inherit;
-  font-size: 14px;
+  font-size: 15px;                     /* 버튼 글자 15px */
   font-weight: 600;
-  text-decoration: underline;
+  text-decoration: underline;          /* 밑줄: 색이 아니어도 누를 수 있는 글자임을 알림 */
   cursor: pointer;
-}
-
-/* ===== 홈: 할 일 ===== */
-.todo-list {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.todo-item {
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
-  padding: 12px 0;
-  border-top: 1px solid var(--line);
-}
-
-.todo-item:first-child {
-  padding-top: 0;
-  border-top: none;
-}
-
-.todo-icon {
-  display: flex;
-  flex-shrink: 0;
-  align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  background-color: var(--blue-light);
-  color: var(--blue);
-  font-size: 14px;
-}
-
-.todo-text {
-  flex: 1;
-  min-width: 0;
-}
-
-.todo-text p {
-  margin: 0;
-  font-size: 14px;
-  font-weight: 600;
-  line-height: 1.5;
-}
-
-.todo-text span {
-  font-size: 13px;
-  color: var(--text-weak);
-}
-
-.todo-go {
-  flex-shrink: 0;
-  padding: 6px 10px;
-  border: none;
-  border-radius: 8px;
-  background-color: var(--hover);
-  color: var(--text-sub);
-  font-family: inherit;
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.todo-go:hover {
-  background-color: var(--line);
-}
-
-.todo-more {                            /* 할 일이 더 있을 때 */
-  padding-top: 12px;
-  border-top: 1px solid var(--line);
-  font-size: 13px;
-  color: var(--text-weak);
 }
 
 /* ===== 홈: 나의 명함 목록 ===== */
@@ -1193,18 +1248,6 @@ button:focus-visible {
   gap: 5px;
 }
 
-.dot {                                  /* 상태 점 (옆 글자가 켜짐·꺼짐을 알려 줌) */
-  display: inline-block;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background-color: #12B886;            /* 켜짐: 초록 */
-}
-
-.dot.is-off {
-  background-color: #ADB5BD;            /* 꺼짐: 회색 */
-}
-
 .card-actions {
   display: flex;
   gap: 6px;
@@ -1215,11 +1258,173 @@ button:focus-visible {
 .card-actions .btn-sm {
   flex: 1;                              /* 열기·수정·QR이 남는 폭을 똑같이 나눔 */
   gap: 4px;
-  padding: 8px 6px;
+  padding: 10px 6px;                    /* 높이는 .btn-sm의 44px */
 }
 
 .card-actions .btn-icon {
-  flex: 0 0 36px;                       /* 지우기 버튼은 작게 고정 */
+  flex: 0 0 44px;                       /* 지우기 버튼은 44×44px로 고정 */
+}
+
+/* 홈 '나의 명함' 맨 끝: 점선 '명함 추가' 칸 (누르면 새 명함 만들기) */
+.card-add {
+  display: flex;                        /* 안의 버튼이 칸 높이를 꽉 채워 옆 명함 칸과 높이가 같게 */
+}
+
+.card-add-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 200px;                    /* 혼자 한 줄에 있어도 명함 칸처럼 보이게 */
+  padding: 24px;
+  border: 2px dashed var(--line-strong); /* 점선: 아직 비어 있는 자리 (흰 배경 3.04:1) */
+  border-radius: 16px;                  /* 명함 칸과 같은 둥글기 */
+  background-color: white;
+  color: var(--text-sub);               /* 흰 배경 7.11:1 */
+  font: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.card-add-icon {                        /* + 동그라미 */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background-color: var(--blue-light);
+  color: var(--blue);                   /* 연파랑 위 파랑 4.53:1 */
+  font-size: 20px;
+}
+
+.card-add-btn:hover:not(:disabled) {    /* 마우스를 올리면 파란 점선으로 */
+  border-color: var(--blue);
+  background-color: var(--blue-light);
+  color: var(--blue);                   /* 연파랑 위 파랑 4.53:1 */
+}
+
+.card-add-btn:hover:not(:disabled) .card-add-icon {
+  background-color: white;              /* 연파랑 바탕 위에서도 동그라미가 보이게 */
+}
+
+.card-add-btn:disabled {                /* 명함이 최대 장수일 때 (위 안내 문구가 까닭을 알려 줌) */
+  border-color: var(--line);
+  cursor: not-allowed;
+}
+
+.card-add-btn:disabled .card-add-icon {
+  background-color: var(--hover);
+  color: var(--text-sub);
+}
+
+/* ===== 명함 리스트: 같은 명함 칸을 한 줄씩 (미리보기 · 이름과 상태 · 버튼) ===== */
+.card-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  container-type: inline-size;          /* 목록 폭에 맞춰 줄 모양을 바꿈 (아래 @container) */
+}
+
+.card-rows .card-tile {
+  display: grid;
+  grid-template-columns: 136px minmax(0, 1fr) auto; /* 미리보기 · 이름과 상태 · 버튼 */
+  align-items: center;
+}
+
+.card-rows .card-thumb {
+  position: relative;                   /* 안의 명함을 줄 높이에 맞춰 위쪽만 잘라 보여 줌 */
+  align-self: stretch;                  /* 줄 높이만큼 회색 바탕을 채움 */
+  height: auto;
+  min-height: 128px;
+  padding-top: 0;
+}
+
+.card-rows .card-thumb .mcard {
+  position: absolute;                   /* 줄 높이를 늘리지 않게 미리보기는 겹쳐 둠 */
+  top: 30px;                            /* 줄인 크기로 12px */
+  right: 0;
+  left: 0;
+  margin: 0 auto;                       /* 가운데 */
+  zoom: 0.4;                            /* 320px 명함을 128px로 */
+}
+
+.card-rows .card-body {
+  padding: 16px 20px;
+}
+
+.card-rows .card-actions {
+  margin-top: 0;
+  padding: 16px 20px 16px 0;
+}
+
+.card-rows .card-actions .btn-sm {
+  flex: 0 0 auto;                       /* 넓은 화면: 버튼은 글자 폭만큼 */
+  padding: 10px 14px;
+}
+
+.card-rows .card-actions .btn-icon {
+  flex: 0 0 44px;                       /* 지우기 버튼은 44×44px 그대로 */
+  padding: 0;
+}
+
+@container (max-width: 720px) {         /* 좁으면 버튼 줄을 아래로 내려 폭 전체를 씀 (홈 명함 칸과 같은 모양) */
+  .card-rows .card-tile {
+    grid-template-columns: 112px minmax(0, 1fr);
+    align-items: start;                 /* 미리보기와 이름을 위쪽에 맞춤 */
+  }
+
+  .card-rows .card-thumb {
+    align-self: start;
+    height: 120px;                      /* 줄 높이와 상관없이 작은 썸네일로 */
+    min-height: 0;
+    margin: 16px 0 0 16px;              /* 칸 안쪽으로 띄워서 아래 버튼 줄과 붙지 않게 */
+    border-radius: 12px;
+  }
+
+  .card-rows .card-thumb .mcard {
+    top: 40px;                          /* 줄인 크기로 12px */
+    zoom: 0.3;                          /* 320px 명함을 96px 썸네일에 맞게 */
+  }
+
+  .card-rows .card-body {
+    padding: 16px;
+  }
+
+  .card-rows .card-actions {
+    grid-column: 1 / -1;                /* 미리보기 아래까지 한 줄 전체 */
+    padding: 4px 16px 16px;
+  }
+
+  .card-rows .card-actions .btn-sm {
+    flex: 1;                            /* 열기·수정·QR이 남는 폭을 똑같이 나눔 */
+    padding: 10px 6px;
+  }
+
+  .card-rows .card-actions .btn-icon {
+    flex: 0 0 44px;
+  }
+}
+
+@container (max-width: 400px) {         /* 아주 좁은 휴대폰: 미리보기를 더 작게 */
+  .card-rows .card-tile {
+    grid-template-columns: 88px minmax(0, 1fr);
+  }
+
+  .card-rows .card-thumb {
+    height: 96px;
+  }
+
+  .card-rows .card-thumb .mcard {
+    top: 48px;                          /* 줄인 크기로 약 11px */
+    zoom: 0.225;                        /* 320px 명함을 72px 썸네일에 맞게 */
+  }
 }
 
 /* ===== 명함 제작 ===== */
@@ -1277,7 +1482,11 @@ button:focus-visible {
 
 .steps li.done .step-num {
   background-color: var(--blue-light); /* 연파랑 동그라미 */
-  color: var(--blue);                  /* 파란 숫자 */
+  color: var(--blue);                  /* 파란 체크 */
+}
+
+.steps li.done .step-num i {
+  font-size: 12px;                     /* 끝난 단계의 체크 아이콘을 24px 동그라미에 맞게 (글자가 아닌 장식 아이콘) */
 }
 
 .steps li.current {                    /* 지금 단계 */
@@ -1305,14 +1514,23 @@ button:focus-visible {
 
 .panel-title {
   margin: 0;
-  font-size: 18px;                     /* 소제목 크기 */
+  font-size: 19px;                     /* 카드 제목(h2)과 같은 크기 */
   font-weight: 700;                    /* 굵게 */
+  line-height: 1.4;                    /* 두 줄이 돼도 붙어 보이지 않는 줄 간격 */
 }
 
 .panel-desc {
-  margin: 6px 0 0;                     /* 제목 아래 간격 */
-  font-size: 14px;
+  max-width: 40em;                     /* 한 줄이 너무 길지 않게 */
+  margin: 8px 0 0;                     /* 제목 아래 간격 */
+  font-size: 15px;                     /* 단계 설명 (14px → 15px) */
+  line-height: 1.6;                    /* 본문 줄 간격 */
   color: var(--text-sub);
+}
+
+.publish-done .panel-desc,
+.company-done .panel-desc {
+  margin-right: auto;                  /* 가운데 정렬 화면에서는 폭을 줄여도 가운데에 */
+  margin-left: auto;                   /* 왼쪽 여백 자동 (가운데에 오게) */
 }
 
 .step-buttons {
@@ -1357,13 +1575,33 @@ button:focus-visible {
   border: 2px solid var(--line);       /* 기본 테두리 */
   border-radius: 14px;                 /* 모서리 둥글게 */
   background-color: var(--bg);         /* 연회색 바탕 */
+  container-type: inline-size;         /* 썸네일 칸 폭을 아래 @container가 재서, 칸이 좁으면 명함을 더 작게 그림 */
 }
 
 .template-thumb .mcard {               /* card_script.js가 그려 넣은 작은 명함 */
-  zoom: 0.45;                          /* 실제 명함을 45% 크기로 */
+  zoom: 0.45;                          /* 실제 명함을 45% 크기로 (320px → 144px) */
   min-height: 480px;                   /* 썸네일 아래 끝까지 명함 배경이 차도록 */
   margin: 0 auto;                      /* 가운데 */
   border-radius: 24px 24px 0 0;        /* 휴대폰 화면처럼 위쪽만 둥글게 */
+}
+
+/* 썸네일 칸이 144px보다 좁을 때(360px 이하 휴대폰): 명함을 더 줄여서 오른쪽이 잘리지 않게 */
+@container (max-width: 143.98px) {
+  .template-thumb .mcard {
+    zoom: 0.42;                        /* 134px (360px 휴대폰의 칸 136px에 맞음) */
+  }
+}
+
+@container (max-width: 133.98px) {
+  .template-thumb .mcard {
+    zoom: 0.36;                        /* 115px (320px 휴대폰의 칸 116px에 맞음) */
+  }
+}
+
+@container (max-width: 114.98px) {
+  .template-thumb .mcard {
+    zoom: 0.3;                         /* 96px (그보다 더 좁은 화면) */
+  }
 }
 
 .template-option:hover .template-thumb {
@@ -1403,11 +1641,13 @@ button:focus-visible {
   margin-top: 8px;                     /* 썸네일과 간격 */
   font-size: 15px;
   font-weight: 700;                    /* 굵게 */
+  line-height: 1.4;                    /* 두 줄이 돼도 붙어 보이지 않는 줄 간격 */
 }
 
 .template-desc {
-  font-size: 13px;
-  color: var(--text-weak);             /* 흐린 글자 */
+  font-size: 14px;                     /* 템플릿 설명 (13px → 14px) */
+  line-height: 1.45;                   /* 두 줄이 돼도 읽기 편하게 */
+  color: var(--text-sub);              /* 설명 문장이라 --text-weak 대신 진한 회색 */
 }
 
 /* ----- 2단계: 정보 입력 (다른 화면의 입력칸도 같은 모양) ----- */
@@ -1430,7 +1670,7 @@ button:focus-visible {
 .field label,
 .field legend {
   padding: 0;
-  font-size: 14px;
+  font-size: 15px;                     /* 입력칸 이름 15px: 로그인·공개 명함 화면의 이름표와 같은 크기 (14px → 15px) */
   font-weight: 600;
   color: var(--text-sub);
 }
@@ -1476,12 +1716,14 @@ button:focus-visible {
 }
 
 .req {
-  color: var(--red);                   /* 필수 표시(*) */
+  margin-left: 2px;                    /* 이름과 * 사이 간격 (로그인·공개 명함 화면의 .req와 같게) */
+  color: var(--red);                   /* 필수 표시(*) — 화면 낭독기는 required 속성으로 '필수'를 읽음 */
 }
 
 .field input:not([type="checkbox"]),
 .url-row input {
   width: 100%;
+  min-height: 48px;                    /* 입력칸 높이 48px로 통일 (옆 버튼 48px과 같게, 한 폼 안에서 칸마다 높이가 달라 보이지 않게) */
   padding: 12px 14px;                  /* 입력칸 안쪽 여백 */
   border: 1px solid var(--line-strong); /* 대비 3:1 이상인 테두리 */
   border-radius: 10px;                 /* 모서리 둥글게 */
@@ -1509,7 +1751,8 @@ button:focus-visible {
 
 .field-error {
   margin: 0;
-  font-size: 13px;
+  font-size: 14px;                     /* 모든 페이지 공통: 입력 오류는 14px */
+  line-height: 1.5;                    /* 읽기 편한 줄 간격 */
   color: var(--red);                   /* 빨간 오류 문구 (흰 배경 4.83:1) */
 }
 
@@ -1522,9 +1765,11 @@ button:focus-visible {
 }
 
 .field-help {
+  max-width: 40em;                     /* 넓은 입력칸 아래에서도 한 줄이 너무 길지 않게 (14px × 40 = 560px) */
   margin: 0;
-  font-size: 13px;
-  color: var(--text-weak);             /* 흐린 안내 문구 */
+  font-size: 14px;                     /* 도움말은 14px 이상 (13px → 14px) */
+  line-height: 1.5;                    /* 읽기 편한 줄 간격 */
+  color: var(--text-sub);              /* 도움말 문장은 진한 회색 (끌어다 놓는 곳이 연파랑이 돼도 4.5:1 이상) */
 }
 
 .field-help a {
@@ -1581,7 +1826,8 @@ button:focus-visible {
 
 .sns-status {
   margin: 0;
-  font-size: 13px;
+  font-size: 14px;                     /* 알아본 결과 문장 14px */
+  line-height: 1.5;                    /* 읽기 편한 줄 간격 */
 }
 
 .sns-status.is-ok {
@@ -1596,9 +1842,12 @@ button:focus-visible {
   color: var(--c-sample);
 }
 
-.editor[data-step="2"] .is-sample.mcard-avatar,
+.editor[data-step="2"] .is-sample.mcard-avatar { /* 예시 첫 글자: 동그라미는 그대로 두고 글자만 흐린 색 (동그라미째 흐리게 하면 글자가 배경에 묻혀 거의 안 보였음) */
+  color: var(--c-avatar-sample, var(--c-sample)); /* 동그라미 위 큰 글자 기준 3:1 이상. 동그라미가 진한 템플릿(그라데이션·볼드·포레스트)은 template_style.css가 따로 정함 */
+}
+
 .editor[data-step="2"] .mcard-sns.is-sample {
-  opacity: 0.6;                        /* 글자가 아닌 모양(첫 글자 동그라미, 로고)은 살짝 흐리게 */
+  opacity: 0.6;                        /* 글자가 아닌 모양(로고)은 살짝 흐리게 */
 }
 
 /* ----- 3단계: 공개 설정 (체크 상자 줄) ----- */
@@ -1609,8 +1858,9 @@ button:focus-visible {
   padding: 14px 16px;
   border: 1px solid var(--line);
   border-radius: 12px;
-  font-size: 13px;
-  color: var(--text-weak);             /* 설명 글자 */
+  font-size: 14px;                     /* 설명 글자 14px (13px → 14px) */
+  line-height: 1.5;                    /* 읽기 편한 줄 간격 */
+  color: var(--text-sub);              /* 설명 문장이라 --text-weak 대신 진한 회색 */
   cursor: pointer;
 }
 
@@ -1620,6 +1870,10 @@ button:focus-visible {
   height: 20px;
   margin: 1px 0 0;
   accent-color: var(--blue);           /* 체크박스를 파란색으로 */
+}
+
+.check:hover {
+  border-color: var(--line-strong);    /* 마우스를 올리면 칸 테두리를 조금 진하게 (누를 수 있는 칸임을 알림) */
 }
 
 .check input:focus-visible {
@@ -1668,7 +1922,7 @@ button:focus-visible {
 .url-box label {
   display: block;
   margin-bottom: 6px;
-  font-size: 14px;
+  font-size: 15px;                     /* 입력칸 이름과 같은 15px (14px → 15px) */
   font-weight: 600;
   color: var(--text-sub);
 }
@@ -1691,7 +1945,8 @@ button:focus-visible {
 
 .copy-status {
   margin: 6px 0 0;
-  font-size: 13px;
+  font-size: 14px;                     /* 결과 안내 문장 14px (13px → 14px) */
+  line-height: 1.5;                    /* 읽기 편한 줄 간격 */
   color: var(--blue);
 }
 
@@ -1741,6 +1996,7 @@ button:focus-visible {
 }
 
 .phone-screen .mcard {
+  width: 100%;                         /* 휴대폰 틀이 좁아지면(작은 휴대폰) 명함도 같이 줄어듦 (320px 고정이면 오른쪽이 잘림, 넓은 화면은 그대로 320px) */
   min-height: 100%;                    /* 명함 배경이 화면 끝까지 채워지게 */
 }
 
@@ -1787,7 +2043,8 @@ button:focus-visible {
   display: flex;
   align-items: flex-start;
   gap: 12px;
-  font-size: 14px;
+  max-width: 40em;                     /* 한 줄이 너무 길지 않게 */
+  font-size: 15px;                     /* 카드의 주 내용이라 15px (14px → 15px) */
   line-height: 1.6;
   color: var(--text-sub);
 }
@@ -1882,213 +2139,6 @@ button:focus-visible {
   gap: 6px;
 }
 
-/* ===== 검색·AI 노출 ===== */
-.status-line {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 12px 0 0;
-  font-size: 14px;
-  color: var(--text-sub);
-}
-
-.score {
-  margin: 0 0 12px;
-}
-
-.score-num {                           /* 이 화면에서 가장 중요한 숫자 하나 */
-  font-size: 48px;
-  font-weight: 800;
-  line-height: 1;
-}
-
-.score-unit {
-  margin-left: 6px;
-  font-size: 15px;
-  font-weight: 600;
-  color: var(--text-sub);
-}
-
-.meter {                               /* 점수 막대: 빈 부분은 같은 파랑의 옅은 색 */
-  height: 8px;
-  margin-bottom: 16px;
-  overflow: hidden;
-  border-radius: 999px;
-  background-color: var(--blue-track);
-}
-
-.meter-fill {
-  display: block;
-  height: 100%;
-  border-radius: 999px;
-  background-color: var(--blue);
-}
-
-.check-list {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 4px 24px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.check-item {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 10px 0;
-  font-size: 14px;
-}
-
-.check-item > i {
-  flex-shrink: 0;
-  font-size: 18px;
-}
-
-.check-item.is-ok > i {
-  color: var(--blue);                  /* 됐어요: 파란 체크 */
-}
-
-.check-item.is-todo > i {
-  color: var(--text-weak);             /* 해 보세요: 회색 느낌표 (모양도 다름) */
-}
-
-.check-item span {
-  flex: 1;
-  min-width: 0;
-}
-
-.serp {                                /* 검색 결과 한 줄 미리보기 */
-  padding: 16px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-}
-
-.serp-site {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin: 0;
-  font-size: 13px;
-  color: var(--text-sub);
-}
-
-.serp-title {
-  margin: 6px 0 4px;
-  font-size: 19px;
-  color: var(--blue-dark);             /* 검색 결과 제목처럼 진한 파랑 (6.96:1) */
-}
-
-.serp-desc {
-  margin: 0;
-  font-size: 14px;
-  line-height: 1.6;
-  color: var(--text-sub);
-}
-
-.ai-chat {                             /* AI 대화 미리보기 */
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.ai-q {                                /* 질문 말풍선 (오른쪽) */
-  align-self: flex-end;
-  max-width: 85%;
-  margin: 0;
-  padding: 10px 14px;
-  border-radius: 16px 16px 4px 16px;
-  background-color: var(--blue);
-  color: white;
-  font-size: 14px;
-}
-
-.ai-a {                                /* 답변 말풍선 (왼쪽) */
-  max-width: 92%;
-  padding: 12px 14px;
-  border-radius: 16px 16px 16px 4px;
-  background-color: var(--bg);
-  font-size: 14px;
-  line-height: 1.7;
-}
-
-.ai-a p {
-  margin: 0;
-}
-
-.ai-a .ai-cite {                       /* 출처 표시 */
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  margin-top: 8px;
-  padding: 4px 10px;
-  border-radius: 999px;
-  background-color: white;
-  font-size: 12px;
-  color: var(--text-sub);
-}
-
-.guide-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-}
-
-.guide {
-  padding: 16px;
-  border-radius: 12px;
-}
-
-.guide.good {
-  background-color: var(--blue-light);
-}
-
-.guide.bad {
-  background-color: var(--bg);
-}
-
-.guide-label {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin: 0 0 8px;
-  font-weight: 700;
-}
-
-.guide.good .guide-label {
-  color: var(--blue);                  /* 연파랑 위 파랑 (4.53:1) */
-}
-
-.guide.bad .guide-label {
-  color: var(--text-sub);
-}
-
-.guide ul {
-  margin: 0;
-  padding-left: 18px;
-  font-size: 14px;
-  line-height: 1.8;
-}
-
-.code {                                /* 코드 상자 */
-  max-height: 320px;
-  margin: 0;
-  padding: 16px;
-  overflow: auto;                      /* 길면 상자 안에서 스크롤 (tabindex로 키보드 스크롤 가능) */
-  border-radius: 12px;
-  background-color: var(--text);
-  color: #E5E8EB;                      /* 어두운 바탕 위 밝은 글자 (13.47:1) */
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 13px;
-  line-height: 1.6;
-}
-
-.code:focus-visible {
-  outline: 2px solid var(--blue);
-  outline-offset: 2px;
-}
-
 /* ===== 통계: 순위 막대 (이름 · 막대 · 숫자) ===== */
 .rank-list {
   display: flex;
@@ -2104,7 +2154,7 @@ button:focus-visible {
   grid-template-columns: 88px minmax(0, 1fr) auto; /* 이름, 막대, 숫자 */
   align-items: center;
   gap: 12px;
-  font-size: 14px;
+  font-size: 15px;                     /* 14px → 15px */
 }
 
 .rank-name {
@@ -2133,48 +2183,6 @@ button:focus-visible {
 }
 
 /* ===== 개인정보 ===== */
-.history {                             /* 동의 기록 */
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.history li {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 10px;
-  padding: 10px 0;
-  border-top: 1px solid var(--line);
-  font-size: 14px;
-}
-
-.history li:first-child {
-  border-top: none;
-}
-
-.history-time {
-  color: var(--text-weak);
-  font-variant-numeric: tabular-nums;
-}
-
-.tag {
-  padding: 2px 8px;
-  border-radius: 999px;
-  font-size: 12px;
-  font-weight: 700;
-}
-
-.tag-on {
-  background-color: var(--blue-light);
-  color: var(--blue);                  /* 4.53:1 */
-}
-
-.tag-off {
-  background-color: var(--hover);
-  color: var(--text-sub);              /* 6.45:1 */
-}
-
 .data-summary {
   display: flex;
   flex-wrap: wrap;
@@ -2212,7 +2220,8 @@ button:focus-visible {
 
 .confirm-dialog h2 {
   margin: 0 0 8px;
-  font-size: 19px;
+  font-size: 20px;                     /* 창 제목: 본문(15px)과 확실히 구분 */
+  line-height: 1.4;                    /* 두 줄이 돼도 붙어 보이지 않는 줄 간격 */
 }
 
 .confirm-dialog p {
@@ -2231,10 +2240,10 @@ button:focus-visible {
   margin-top: 20px;
 }
 
-.confirm-dialog .field-help {          /* .confirm-dialog p보다 우선: 안내 문구는 작은 글씨로 */
-  font-size: 13px;
+.confirm-dialog .field-help {          /* .confirm-dialog p보다 우선: 안내 문구는 한 단계 작은 글씨로 */
+  font-size: 14px;                     /* 도움말 14px (13px → 14px) */
   line-height: 1.5;
-  color: var(--text-weak);             /* 흰 바탕 위 대비 4.62:1 */
+  color: var(--text-sub);              /* 도움말 문장은 진한 회색 (흰 바탕 7.1:1) */
 }
 
 /* ===== 기업 일괄 등록 ===== */
@@ -2303,8 +2312,8 @@ button:focus-visible {
 .inactive-list {
   margin: 0;
   padding-left: 20px;
-  font-size: 14px;
-  line-height: 1.8;
+  font-size: 15px;                     /* 14px → 15px */
+  line-height: 1.7;                    /* 목록 줄 간격 */
   color: var(--text-sub);
 }
 
@@ -2392,7 +2401,7 @@ body.is-booting .content {
   border-radius: 14px;
   background-color: var(--text);       /* 토스처럼 어두운 알림 (흰 글자 대비 16:1) */
   color: white;
-  font-size: 14px;
+  font-size: 15px;                     /* 잠깐 보이는 알림이라 빨리 읽히게 15px (14px → 15px) */
   font-weight: 600;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
   pointer-events: auto;
@@ -2421,14 +2430,17 @@ body.is-booting .content {
 
 .dock-btn {                            /* 알림 안의 '다시 시도' */
   flex-shrink: 0;
-  padding: 6px 12px;
+  min-height: 44px;                    /* 누름 영역 44px 이상 */
+  margin: -8px 0;                      /* 버튼이 커진 만큼 알림 높이가 늘지 않게 위아래를 겹침 */
+  padding: 8px 14px;                   /* 안쪽 여백 (높이는 min-height가 정함) */
   border: none;
-  border-radius: 8px;
+  border-radius: 10px;                 /* 모서리 둥글게 */
   background-color: rgba(255, 255, 255, 0.16);
   color: white;
   font-family: inherit;
-  font-size: 13px;
+  font-size: 15px;                     /* 버튼 글자 15px (13px → 15px) */
   font-weight: 700;
+  white-space: nowrap;                 /* '다시 시도'가 두 줄로 쪼개지지 않게 */
   cursor: pointer;
 }
 
@@ -2441,15 +2453,34 @@ body.is-booting .content {
 }
 
 /* ===== 공용: 상태·오류 문구 ===== */
-.form-error {                          /* 폼 전체의 실패 이유 (서버 요청 실패 등) */
+.form-error {                          /* 폼 전체의 실패 이유 (서버 요청 실패 등): 로그인 화면(login_style.css)과 같은 연빨강 상자 + 느낌표 */
+  position: relative;                  /* 느낌표 아이콘 위치의 기준 */
   margin: 0;
-  font-size: 14px;
-  line-height: 1.5;
-  color: var(--red);                   /* 흰 배경 4.83:1 */
+  padding: 12px 16px 12px 44px;        /* 왼쪽은 아이콘 자리 */
+  border-radius: 12px;
+  background-color: var(--red-light);  /* 연빨강 상자: 한 줄 빨간 글자보다 눈에 잘 띔 */
+  color: var(--red-dark);              /* 연빨강 배경 위 진한 빨강 (5.92:1) */
+  font-size: 15px;                     /* 실패 이유는 바로 읽혀야 해서 15px (로그인 화면과 같게) */
+  font-weight: 600;
+  line-height: 1.6;
+}
+
+.form-error::before {                  /* 느낌표 아이콘 (글자도 함께 있어서 색만으로 알리지 않음) */
+  content: "";
+  position: absolute;
+  top: 15px;                           /* 첫 줄(15px × 1.6 = 24px)의 가운데에 아이콘(18px)을 맞춤 */
+  left: 16px;
+  width: 18px;
+  height: 18px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18'%3E%3Ccircle cx='9' cy='9' r='9' fill='%23B42318'/%3E%3Cpath d='M9 4.6v5.2' stroke='white' stroke-width='2' stroke-linecap='round'/%3E%3Ccircle cx='9' cy='13.1' r='1.2' fill='white'/%3E%3C/svg%3E") no-repeat center / contain; /* 빨간 동그라미 속 흰 느낌표 (login_style.css와 같은 그림) */
 }
 
 .form-error:empty {
-  display: none;
+  display: none;                       /* 알릴 실패가 없으면 상자도 숨김 (요소는 남아 있어서 글자가 들어가면 화면 낭독기가 바로 읽음) */
+}
+
+.box > .form-error {
+  margin-top: 16px;                    /* 카드 안 폼(주소 바꾸기·비밀번호 바꾸기): 위 입력칸과 오류 상자 사이를 띄움 (단계 화면은 20px 간격이 이미 있음) */
 }
 
 .copy-status.is-error {                /* 흰 카드 안의 실패 안내 (4.83:1) */
@@ -2466,7 +2497,7 @@ body.is-booting .content {
 
 .desc-link {                           /* 설명 문장 끝의 안내 링크 */
   color: var(--blue);
-  font-size: 14px;
+  font-size: 15px;                     /* 14px → 15px */
   font-weight: 600;
   white-space: nowrap;
 }
@@ -2516,6 +2547,10 @@ body.is-booting .content {
   margin: 0;
 }
 
+.lan-note p + p {
+  margin-top: 4px;                     /* 제목 줄과 설명 문장 사이 */
+}
+
 .lan-list {
   margin: 8px 0 0;
   padding-left: 18px;
@@ -2560,6 +2595,7 @@ body.is-booting .content {
 .field .slug-row input {               /* 바깥 칸이 테두리를 그리므로 입력칸 자체의 테두리는 없앰 */
   flex: 1;
   min-width: 0;
+  min-height: 46px;                    /* 바깥 칸 테두리(위아래 1px)까지 합쳐 다른 입력칸과 같은 48px */
   padding-left: 2px;
   border: none;
   border-radius: 0;
@@ -2643,7 +2679,7 @@ body.is-booting .content {
 
 .upload-error {
   margin: 6px 0 0;
-  font-size: 13px;
+  font-size: 14px;                     /* 오류 문장 14px (13px → 14px) */
   line-height: 1.5;
   color: var(--red-dark);              /* 연빨강 위 진한 빨강 (5.92:1) */
 }
@@ -2740,8 +2776,9 @@ body.is-booting .content {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  margin-top: 12px;
-  font-size: 14px;
+  min-height: 44px;                    /* 글자까지 포함한 누름 영역 44px */
+  margin-top: 4px;                     /* 높이가 커진 만큼 위 간격을 줄여 전과 비슷한 자리에 */
+  font-size: 15px;                     /* 14px → 15px */
   color: var(--text-sub);
   cursor: pointer;
 }
@@ -2774,18 +2811,19 @@ body.is-booting .content {
 }
 
 .danger-list,                          /* 탈퇴 창: 지워지는 것 */
-.info-list {                           /* 알림 창: 다른 기기에서 바뀐 항목 등 */
+ul.info-list {                         /* 알림 창: 다른 기기에서 바뀐 항목 등 (ul만: 계정 화면의 dl.info-list가 들여 써지지 않게) */
   margin: 12px 0 0;
   padding-left: 20px;
-  font-size: 14px;
-  line-height: 1.8;
+  font-size: 15px;                     /* 창 본문(15px)과 같게 (14px → 15px) */
+  line-height: 1.7;                    /* 목록 줄 간격 */
   color: var(--text-sub);
 }
 
 .confirm-dialog .dialog-error {
   margin-top: 16px;
-  font-size: 14px;
-  color: var(--red);                   /* .confirm-dialog p보다 우선: 오류는 빨간 글자 */
+  font-size: 15px;                     /* .confirm-dialog p보다 우선: 오류는 .form-error와 같은 연빨강 상자 글자 */
+  font-weight: 600;
+  color: var(--red-dark);              /* 연빨강 상자 위 진한 빨강 (5.92:1) */
 }
 
 .confirm-dialog .dialog-error:empty {
@@ -2803,7 +2841,8 @@ body.is-booting .content {
 }
 
 .confirm-dialog .field-error {
-  font-size: 13px;
+  font-size: 14px;                     /* 모든 페이지 공통: 입력 오류는 14px */
+  line-height: 1.5;                    /* 읽기 편한 줄 간격 */
   color: var(--red);
 }
 
@@ -2818,6 +2857,7 @@ code {                                 /* 글 속의 명령어 (node server.js) 
   color: var(--text);
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 13px;
+  white-space: nowrap;                 /* 'node server.js'가 줄 중간에서 끊기지 않게 */
 }
 
 /* ===== 본문 바로가기 (키보드로 Tab을 처음 누르면 보임) ===== */
@@ -2854,14 +2894,15 @@ code {                                 /* 글 속의 명령어 (node server.js) 
 .menu-all {                            /* 넓은 화면에서는 세로 메뉴가 다 보이므로 숨김 */
   display: none;
   align-items: center;
-  gap: 6px;
-  padding: 8px 12px;
+  gap: 8px;                            /* 아이콘과 글자 사이 */
+  min-height: 44px;                    /* 누름 영역 44px 이상 */
+  padding: 8px 14px;                   /* 안쪽 여백 (높이는 min-height가 정함) */
   border: none;
   border-radius: 10px;
   background-color: var(--hover);
   color: var(--text-sub);              /* 연회색 위 6.45:1 */
   font-family: inherit;
-  font-size: 14px;
+  font-size: 15px;                     /* 버튼 글자 15px */
   font-weight: 600;
   cursor: pointer;
 }
@@ -2892,12 +2933,13 @@ code {                                 /* 글 속의 명령어 (node server.js) 
 
 .sheet-head h2 {
   margin: 0;
-  font-size: 19px;
+  font-size: 20px;                     /* 창 제목 */
+  line-height: 1.4;                    /* 두 줄이 돼도 붙어 보이지 않는 줄 간격 */
 }
 
 .sheet-close {
-  width: 40px;
-  height: 40px;
+  width: 44px;                         /* 아이콘만 있는 버튼도 누름 영역 44×44px */
+  height: 44px;                        /* 누름 영역 높이 44px */
   border: none;
   border-radius: 50%;
   background-color: var(--hover);
@@ -2911,7 +2953,7 @@ code {                                 /* 글 속의 명령어 (node server.js) 
 }
 
 .sheet-group {                         /* 묶음 제목 (내 명함 · 관리 · 기업 · 설정) */
-  margin: 12px 8px 4px;
+  margin: 12px 8px 4px;                /* 위 간격을 아래보다 크게: 묶음끼리 떨어져 보이게 */
   font-size: 13px;
   font-weight: 600;
   color: var(--text-sub);
@@ -2927,7 +2969,8 @@ code {                                 /* 글 속의 명령어 (node server.js) 
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 12px;
+  min-height: 44px;                    /* 누름 영역 44px 이상 (창이 화면 안에 다 들어가게 48px까지는 키우지 않음) */
+  padding: 10px 12px;                  /* 안쪽 여백 (높이는 min-height가 정함) */
   border-radius: 10px;
   color: var(--text);
   font-size: 16px;
@@ -3012,12 +3055,13 @@ code {                                 /* 글 속의 명령어 (node server.js) 
 }
 
 .tour-grid strong {
-  font-size: 14px;
+  font-size: 15px;                     /* 14px → 15px */
+  line-height: 1.5;                    /* 읽기 편한 줄 간격 */
   color: var(--text);
 }
 
 .tour-grid span {
-  font-size: 13px;
+  font-size: 14px;                     /* 설명 13px → 14px */
   line-height: 1.5;
   color: var(--text-sub);              /* 흰 바탕 위 7.1:1 */
 }
@@ -3073,92 +3117,6 @@ code {                                 /* 글 속의 명령어 (node server.js) 
   grid-template-columns: repeat(auto-fill, minmax(min(150px, calc(50% - 8px)), 1fr)); /* 50% - 간격 절반: 휴대폰에서도 두 칸이 들어가게 */
 }
 
-/* ===== 검색·AI 노출 ===== */
-.serp.is-off {                         /* 검색 노출을 끄면: 점선 테두리 (글자를 흐리게 하면 읽기 어려워서, 뜻은 옆 배지가 글자로 알려 줌) */
-  border-style: dashed;
-  border-color: var(--line-strong);
-}
-
-.serp.is-off .serp-title {
-  color: var(--text-sub);              /* 파란 링크색 대신 회색 (흰 바탕 대비 7.1:1) */
-}
-
-.check-item.is-off > i {
-  color: var(--text-sub);              /* 내가 일부러 끈 설정: 회색 빼기 표시 (해 보세요와 모양이 다름) */
-}
-
-.fold {                                /* 펼쳐 보는 설명 상자 (<details>) */
-  padding: 0;
-}
-
-.fold summary {
-  padding: 20px 24px;
-  border-radius: 16px;
-  font-size: 16px;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.fold summary:focus-visible {
-  outline: 2px solid var(--blue);
-  outline-offset: 2px;
-}
-
-.fold[open] summary {
-  padding-bottom: 12px;
-}
-
-.fold > :not(summary) {
-  margin-left: 24px;
-  margin-right: 24px;
-}
-
-.fold > :last-child {
-  margin-bottom: 24px;
-}
-
-.fold-desc {
-  margin-top: 0;
-}
-
-.explain-list {
-  display: grid;
-  gap: 10px;
-  margin-top: 0;
-  padding-left: 20px;
-  font-size: 14px;
-  line-height: 1.6;
-  color: var(--text-sub);
-}
-
-.explain-list strong {
-  color: var(--text);
-}
-
-.ld-list {                             /* 검색엔진이 읽는 정보: 항목 · 값 */
-  margin-top: 0;
-  margin-bottom: 16px;
-  font-size: 14px;
-}
-
-.ld-row {
-  display: grid;
-  grid-template-columns: 72px minmax(0, 1fr);
-  gap: 12px;
-  padding: 8px 0;
-  border-top: 1px solid var(--line);
-}
-
-.ld-row dt {
-  font-weight: 600;
-  color: var(--text-sub);
-}
-
-.ld-row dd {
-  margin: 0;
-  overflow-wrap: anywhere;
-}
-
 /* ===== 위험 구역 한 줄 (모든 데이터 지우기, 기업 명함 정리하기) ===== */
 .danger-line {
   display: flex;
@@ -3173,8 +3131,9 @@ code {                                 /* 글 속의 명령어 (node server.js) 
 
 .danger-text {
   flex: 1 1 260px;
+  max-width: 40em;                     /* 한 줄이 너무 길지 않게 */
   margin: 0;
-  font-size: 14px;
+  font-size: 15px;                     /* 되돌릴 수 없다는 중요한 안내라 15px (14px → 15px) */
   line-height: 1.6;
   color: var(--text-sub);
 }
@@ -3222,8 +3181,9 @@ code {                                 /* 글 속의 명령어 (node server.js) 
   border-radius: 999px;
   background-color: var(--blue-light);
   color: var(--blue);                  /* 4.53:1 */
-  font-size: 12px;
+  font-size: 13px;                     /* 배지 글자 12px → 13px */
   font-weight: 700;
+  line-height: 1.4;                    /* 두 줄이 돼도 붙어 보이지 않는 줄 간격 */
 }
 
 .diff-text p {
@@ -3302,18 +3262,27 @@ code {                                 /* 글 속의 명령어 (node server.js) 
     margin-top: 12px;        /* '전체 메뉴' 줄과 간격 */
   }
 
+  .menu-list {
+    flex-direction: row;     /* 묶음 목록도 가로로 (묶음끼리 한 줄로 이어짐) */
+    flex-shrink: 0;          /* 묶음이 찌그러지지 않게 */
+  }
+
   .menu-title {
     display: none;           /* 그룹 제목은 숨김 */
   }
 
   .menu a {
     flex-shrink: 0;          /* 메뉴가 찌그러지지 않게 */
-    padding: 8px 12px;       /* 작게 */
+    padding: 10px 14px;      /* 가로 메뉴: 높이는 기본 규칙의 44px (누름 영역) */
     white-space: nowrap;     /* 글자 줄바꿈 금지 */
   }
 
   .content {
     padding: 24px 16px;      /* 본문 여백 줄임 */
+  }
+
+  .content h1 {
+    font-size: 24px;         /* 휴대폰 화면 제목: 좁은 폭에 맞게 (카드 제목 19px보다는 크게) */
   }
 
   .box {
@@ -3329,9 +3298,7 @@ code {                                 /* 글 속의 명령어 (node server.js) 
     font-size: 13px;
   }
 
-  .field-row,
-  .check-list,
-  .guide-grid {
+  .field-row {
     grid-template-columns: minmax(0, 1fr); /* 한 줄에 하나씩 */
   }
 
@@ -3366,6 +3333,7 @@ code {                                 /* 글 속의 명령어 (node server.js) 
   }
 
   .pf-buttons {
+    flex-wrap: wrap;         /* 아주 좁은 화면에서는 버튼을 다음 줄로 (누름 영역을 줄이지 않음) */
     width: 100%;
     padding-left: 54px;      /* 배지(42px) + 간격(12px)만큼 들여서 이름과 줄을 맞춤 */
   }
@@ -3395,7 +3363,7 @@ code {                                 /* 글 속의 명령어 (node server.js) 
   }
 
   .mode-help {
-    display: none;           /* 자세한 설명은 계정 화면에 있음 */
+    display: none;           /* 휴대폰 위 막대는 짧게: '데모 모드 · 이 브라우저에만 저장돼요'만 */
   }
 
   .mode-badge-sub {
@@ -3423,7 +3391,7 @@ code {                                 /* 글 속의 명령어 (node server.js) 
   .slug-prefix {
     max-width: none;
     padding: 8px 14px 0;
-    font-size: 13px;
+    font-size: 14px;         /* 주소 앞부분 13px → 14px */
     white-space: normal;
     overflow-wrap: anywhere;
   }
@@ -3457,8 +3425,16 @@ code {                                 /* 글 속의 명령어 (node server.js) 
     order: 1;
   }
 
-  .home-stack > .dash-grid {
+  .home-stack > .home-chart-box {
     order: 2;
+  }
+
+  .page-head > .btn:not(.btn-ghost) {
+    width: 100%;                        /* 휴대폰: 화면 위쪽의 파란 주 버튼은 꽉 차게 (명함 리스트의 '새 명함') */
+  }
+
+  .card-add-btn {
+    min-height: 120px;                  /* 휴대폰: 한 줄에 한 칸이라 낮게 */
   }
 
   .tour-grid {

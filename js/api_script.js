@@ -218,15 +218,15 @@ const API = (function () {
     return configPromise;
   }
 
-  // 명함 주소의 앞부분: 서버 설정의 publicUrl → (공개 명함 페이지면) canonical 주소의 앞부분 → 지금 주소
-  // canonical은 서버가 PUBLIC_URL로 만들어 넣어 주므로, 설정을 읽지 않아도 공유 주소가 맞게 나옴
+  // 명함 주소의 앞부분: 서버 설정의 publicUrl → (공개 명함 페이지면) 공유 미리보기 주소(og:url)의 앞부분 → 지금 주소
+  // og:url은 서버가 PUBLIC_URL로 만들어 넣어 주므로, 설정을 읽지 않아도 공유 주소가 맞게 나옴
   function publicOrigin() {
     if (api.config && api.config.publicUrl) return api.config.publicUrl;
     if (isServerRendered()) {
-      const link = document.querySelector('link[rel="canonical"]');
-      if (link && link.href) {
+      const meta = document.querySelector('meta[property="og:url"]');
+      if (meta && meta.content) {
         try {
-          return new URL(link.href).origin;
+          return new URL(meta.content).origin;
         } catch (error) {
           // 주소 모양이 아니면 아래의 지금 주소를 씀
         }
@@ -263,7 +263,7 @@ const API = (function () {
     });
   }
 
-  // 가입: { name, email, password, agreeTerms, agreePrivacy, agreeMarketing } → user (가입하면 바로 로그인됨)
+  // 가입: { name, email, password, agreeTerms, agreePrivacy } → user (가입하면 바로 로그인됨)
   function signup(form) {
     return request('POST', '/api/auth/signup', form).then(keepUser);
   }
@@ -279,13 +279,9 @@ const API = (function () {
     });
   }
 
-  // 내 정보 바꾸기: { name?, marketing? } 가운데 보낸 것만 바꿈 → user
-  //   marketing: 마케팅 정보 수신 동의 (true/false). 서버가 바꾼 시각을 기록함
+  // 내 정보 바꾸기: { name } → user
   function updateAccount(fields) {
-    const body = {};
-    if (fields && fields.name !== undefined) body.name = fields.name;
-    if (fields && fields.marketing !== undefined) body.marketing = fields.marketing;
-    return request('PATCH', '/api/account', body).then(keepUser);
+    return request('PATCH', '/api/account', { name: fields && fields.name }).then(keepUser);
   }
 
   // 이메일 바꾸기 → user. 비밀번호가 틀리면 ApiError(400, 'WRONG_PASSWORD', field: 'password'),
@@ -432,7 +428,7 @@ const API = (function () {
 
   // ----- 공개 명함 기록 -----
   // 공개 명함 페이지에서 일어난 일을 알림 (기다리지 않고 보내기만 함, 실패해도 조용히 넘어감)
-  //   type: 'view' · 'saves' · 'call' · 'sms' · 'email' · 'sns' · 'works', extra: { src: '?src= 값', ref: document.referrer }
+  //   type: 'view' · 'saves' · 'call' · 'sms' · 'email' · 'sns' · 'works', extra: { src: '?src= 값' }
   function track(slug, type, extra) {
     const info = extra || {};
     function send() {
@@ -442,7 +438,7 @@ const API = (function () {
           keepalive: true,                                   // 전화·문자 링크로 페이지를 떠나도 끝까지 보내짐
           credentials: 'same-origin',                        // 명함 주인이면 쿠키로 알아보고 세지 않음
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ type: type, src: String(info.src || ''), ref: String(info.ref || '') })
+          body: JSON.stringify({ type: type, src: String(info.src || '') })
         }).catch(function () {});
       } catch (sendError) {
         // 보내지 못해도 화면은 그대로
@@ -459,7 +455,7 @@ const API = (function () {
 
   const api = {
     mode: 'unknown',     // detect() 뒤에 'server' 또는 'local' (서버가 그려 준 공개 명함 페이지에서는 처음부터 'server')
-    user: null,          // 로그인한 사람 { id, name, email, createdAt, marketing } (me·login·signup 뒤에 채워짐)
+    user: null,          // 로그인한 사람 { id, name, email, createdAt } (me·login·signup 뒤에 채워짐)
     config: null,        // 서버 설정 (/api/config) — 서버 모드가 아니면 null. 공개 명함 페이지에서는 loadConfig()를 불러야 채워짐
     ApiError: ApiError,
     detect: detect,

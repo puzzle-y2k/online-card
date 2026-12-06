@@ -4,14 +4,15 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>로그인 - 온라인 명함</title>
-    <meta name="description" content="QR 한 번으로 열리고 검색·AI가 다시 찾아 주는 온라인 명함이에요. 가입하면 바로 첫 명함을 만들 수 있어요.">
+    <meta name="robots" content="noindex">
+    <meta name="description" content="QR 한 번으로 열리는 온라인 명함이에요. 가입하면 바로 첫 명함을 만들 수 있어요.">
     <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
     <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
     <link rel="manifest" href="assets/site.webmanifest">
     <meta name="theme-color" content="#FFFFFF">
     <!-- 왼쪽 소개 칸의 명함 예시는 대시보드와 같은 명함 그리기 코드(template_*)와 아이콘(Font Awesome)으로 그린다 -->
-    <link rel="stylesheet" href="template_style.css">
-    <link rel="stylesheet" href="login_style.css">
+    <link rel="stylesheet" href="css/template_style.css">
+    <link rel="stylesheet" href="css/login_style.css">
     <!-- 아이콘은 명함 예시에만 쓰므로 media="print"로 받아서 CDN이 느려도 화면 그리기·스크립트를 막지 않게 하고,
          다 받으면 login_script.js가 media="all"로 바꿔 화면에 적용한다 (인라인 onload는 보안 설정(CSP)이 막아서 스크립트에서 함) -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.3.1/css/all.min.css" integrity="sha512-QeR2VH+lsBE5LSAe1Q5EnTBbe7XTBubt8dG93Y7gidSgdMCr8nVqKcfKAMyN96SV8KDbZVTDXChatu5G2KQGzg==" crossorigin="anonymous" referrerpolicy="no-referrer" media="print">
@@ -116,7 +117,9 @@
                 <!-- ===== 회원가입 ===== -->
                 <section data-page="signup" aria-labelledby="signupTitle" hidden>
                     <h1 id="signupTitle" tabindex="-1">회원가입</h1>
-                    <p class="lead">가입하면 바로 첫 명함을 만들 수 있어요.</p>
+                    <p class="lead" data-server-only>가입하면 바로 첫 명함을 만들 수 있어요.</p>
+                    <!-- 데모 모드: 가입 칸이 없으니 위 문장 대신 이 한 줄만 보여 줌 (서버 켜는 설명은 넣지 않음, login_script.js가 모드에 맞게 둘 중 하나만 보여 줌) -->
+                    <p class="lead" data-local-only hidden>가입 없이 데모 계정으로 모든 기능을 써 볼 수 있어요.</p>
 
                     <!-- 데모 모드: 가입할 서버가 없으니 가입 칸 대신 데모 계정으로 바로 들어가는 버튼만 보여 줌 (login_script.js) -->
                     <div data-local-only hidden>
@@ -151,11 +154,12 @@
                             </div>
                             <p class="caps-hint" id="signupCaps" role="status"></p>
                             <p class="field-error" id="signupPasswordError"></p>
-                            <!-- 비밀번호 규칙: 칠 때마다 맞춘 규칙에 체크 표시 (모양도 바뀌어서 색만으로 알려 주지 않음) -->
+                            <!-- 비밀번호 규칙: 칠 때마다 맞춘 규칙에 체크 표시 (모양도 바뀌어서 색만으로 알려 주지 않음).
+                                 화면 낭독기용 상태 글자(', 미충족.')는 끝에 마침표를 둬서, 칸 설명으로 이어 읽을 때 규칙마다 끊겨 들리게 함 -->
                             <ul class="pw-rules" id="signupRules">
-                                <li class="pw-rule" data-rule="length"><svg class="icon" viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25"/><path d="M6.4 10.3l2.4 2.4 4.8-4.9"/></svg>8자 이상<span class="sr-only rule-state">, 미충족</span></li>
-                                <li class="pw-rule" data-rule="letter"><svg class="icon" viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25"/><path d="M6.4 10.3l2.4 2.4 4.8-4.9"/></svg>영문<span class="sr-only rule-state">, 미충족</span></li>
-                                <li class="pw-rule" data-rule="digit"><svg class="icon" viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25"/><path d="M6.4 10.3l2.4 2.4 4.8-4.9"/></svg>숫자<span class="sr-only rule-state">, 미충족</span></li>
+                                <li class="pw-rule" data-rule="length"><svg class="icon" viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25"/><path d="M6.4 10.3l2.4 2.4 4.8-4.9"/></svg>8자 이상<span class="sr-only rule-state">, 미충족.</span></li>
+                                <li class="pw-rule" data-rule="letter"><svg class="icon" viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25"/><path d="M6.4 10.3l2.4 2.4 4.8-4.9"/></svg>영문<span class="sr-only rule-state">, 미충족.</span></li>
+                                <li class="pw-rule" data-rule="digit"><svg class="icon" viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25"/><path d="M6.4 10.3l2.4 2.4 4.8-4.9"/></svg>숫자<span class="sr-only rule-state">, 미충족.</span></li>
                             </ul>
                         </div>
 
@@ -173,14 +177,14 @@
                             <p class="field-ok" id="signupConfirmOk"></p>
                         </div>
 
-                        <!-- 약관 동의: 필수 2개 + 선택 1개. 약관 전문은 새 창으로 열어서 쓰던 내용이 사라지지 않게 함
+                        <!-- 약관 동의: 필수 2개. 약관 전문은 새 창으로 열어서 쓰던 내용이 사라지지 않게 함
                              (화면에는 "보기"와 새 창 아이콘, 화면 낭독기는 "이용약관 보기 (새 창)"처럼 읽음) -->
                         <fieldset class="agree">
                             <legend class="field-label">약관 동의 <span class="req" aria-hidden="true">*</span></legend>
 
                             <label class="check check-all">
                                 <input type="checkbox" id="agreeAll">
-                                <span><strong>전체 동의</strong><span class="check-sub">선택 항목인 소식 받기까지 모두 동의해요.</span></span>
+                                <span><strong>전체 동의</strong><span class="check-sub">이용약관과 개인정보 수집·이용에 모두 동의해요.</span></span>
                             </label>
 
                             <ul class="agree-list">
@@ -222,34 +226,6 @@
                                         <p class="agree-note">동의하지 않을 수 있지만, 동의하지 않으면 가입할 수 없어요.</p>
                                     </div>
                                 </li>
-                                <li class="agree-item">
-                                    <div class="agree-row">
-                                        <label class="check">
-                                            <input type="checkbox" id="agreeMarketing" name="agreeMarketing">
-                                            <span><span class="tag tag-opt">[선택]</span> 새 기능·이벤트 소식 받기</span>
-                                        </label>
-                                    </div>
-                                    <div class="agree-detail">
-                                        <table class="agree-table">
-                                            <caption class="sr-only">선택 개인정보 수집·이용 내용</caption>
-                                            <thead>
-                                                <tr>
-                                                    <th scope="col">항목</th>
-                                                    <th scope="col">목적</th>
-                                                    <th scope="col">보유 기간</th>
-                                                </tr>
-                                            </thead>
-                                            <tbody>
-                                                <tr>
-                                                    <td>이메일</td>
-                                                    <td>새 기능·이벤트 소식 안내</td>
-                                                    <td><strong>동의 철회 또는 탈퇴 시까지</strong></td>
-                                                </tr>
-                                            </tbody>
-                                        </table>
-                                        <p class="agree-note">동의하지 않아도 가입할 수 있어요.</p>
-                                    </div>
-                                </li>
                             </ul>
                             <p class="field-error" id="agreeError"></p>
                         </fieldset>
@@ -267,15 +243,15 @@
         <aside class="intro" aria-labelledby="introTitle">
             <div class="intro-inner">
                 <p class="brand intro-brand"><img src="assets/favicon.svg" alt="" width="32" height="32"> 온라인 명함</p>
-                <h2 class="intro-title" id="introTitle">QR 한 번으로 열리고<br> 검색·AI가 다시 찾아 주는 명함</h2>
+                <h2 class="intro-title" id="introTitle">QR 한 번으로 열리는<br> 나만의 온라인 명함</h2>
                 <ul class="intro-points">
                     <li>
                         <span class="point-icon"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><rect x="3.5" y="3.5" width="6.5" height="6.5" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="14" y="3.5" width="6.5" height="6.5" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="3.5" y="14" width="6.5" height="6.5" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M14 14h2.6v2.6H14zM17.9 17.9h2.6v2.6h-2.6zM14 19.2h1.8M19.2 14h1.3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span>
                         <span><strong>QR·주소 하나로 전해요</strong>연락처, SNS, 포트폴리오를 한 장에 담아요.</span>
                     </li>
                     <li>
-                        <span class="point-icon"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><circle cx="10.5" cy="10.5" r="6.25" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M15.3 15.3l5.2 5.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M10.5 7.2l.9 2.4 2.4.9-2.4.9-.9 2.4-.9-2.4-2.4-.9 2.4-.9z" fill="currentColor"/></svg></span>
-                        <span><strong>검색·AI가 다시 찾아 줘요</strong>노출을 켜 두면 이름으로 찾을 수 있어요.</span>
+                        <span class="point-icon"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d="M4 20h16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><rect x="5.5" y="12" width="3" height="5" rx="1" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="10.5" y="8" width="3" height="9" rx="1" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="15.5" y="4.5" width="3" height="12.5" rx="1" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></span>
+                        <span><strong>얼마나 열렸는지 봐요</strong>조회수와 QR 스캔 수를 날짜별로 확인해요.</span>
                     </li>
                     <li>
                         <span class="point-icon"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d="M12 3.2l7.3 2.9v5.3c0 4.5-3.1 8.2-7.3 9.4-4.2-1.2-7.3-4.9-7.3-9.4V6.1z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M8.8 12.1l2.2 2.2 4.2-4.3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
@@ -290,7 +266,8 @@
         </aside>
 
         <footer class="site-footer">
-            <ul class="footer-links">
+            <!-- role="list": 목록 점을 없애면(list-style: none) 사파리 화면 낭독기가 목록으로 읽지 않아서 적어 둠 -->
+            <ul class="footer-links" role="list">
                 <li><a href="policy.html#terms">이용약관</a></li>
                 <li><a href="policy.html#privacy"><strong>개인정보 처리방침</strong></a></li>
             </ul>
@@ -299,9 +276,9 @@
     </div>
 
     <!-- 서버 연결 도우미 → 명함 그리기 공용 코드 → 운영자 정보(문의 이메일 등) → 이 페이지 코드 순서로 불러옴 -->
-    <script src="api_script.js"></script>
-    <script src="template_script.js"></script>
-    <script src="site_config.js"></script>
-    <script src="login_script.js"></script>
+    <script src="js/api_script.js"></script>
+    <script src="js/template_script.js"></script>
+    <script src="js/site_config.js"></script>
+    <script src="js/login_script.js"></script>
 </body>
 </html>

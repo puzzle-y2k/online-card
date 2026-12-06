@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <!--
     운영자에게: 이 페이지를 공개하기 전에 꼭 해 주세요.
-    1. 운영 정보는 이 파일을 고치지 말고 site_config.js의 SITE 값을 채워 주세요. (로그인 화면도 같은 값을 씀)
+    1. 운영 정보는 이 파일을 고치지 말고 js/site_config.js의 SITE 값을 채워 주세요. (로그인 화면도 같은 값을 씀)
        serviceName      서비스 이름 (기본값 '온라인 명함')
        operatorName     운영하는 사람 또는 회사 이름 (개인정보 보호책임자 칸에도 들어감)
        contactEmail     문의, 권리 행사, 권리 침해 신고, 비밀번호 분실 문의를 받을 이메일 (누르면 메일이 열리는 링크가 됨)
@@ -16,10 +16,10 @@
        국내에만 있으면 그 문단을 "운영자는 개인정보를 국외로 이전하지 않습니다."로 바꿔도 돼요.
     3. 실제 운영 방식과 다른 문장이 없는지 확인해 주세요. (HTTPS 적용 여부, 백업 보관 방식
        (지금 서버는 db.json을 하루 한 번 DATA_DIR/backups에 복사하고 최근 7개만 둠. 바꾸면 3번·4번 조항도 고칠 것),
-       무료 제공 여부, 소식 받기 이메일을 실제로 보내는지, 2년마다 수신 동의를 다시 확인하는지 등)
+       무료 제공 여부 등)
        백업으로 되돌리면 그 사이에 탈퇴하거나 지운 정보가 되살아나므로, 되돌린 뒤 그 정보를 다시 지워야 해요.
-    4. 이름·이메일 변경, 소식 받기 켜고 끄기, 비밀번호 변경, 내 데이터 내려받기, 회원 탈퇴는 대시보드 '설정 › 계정'
-       (card.html#account)에서 회원이 직접 해요. 비밀번호를 잊은 회원만 운영자가 도와요: SERVER.md의 '비밀번호를 잊은
+    4. 이름·이메일 변경, 비밀번호 변경, 내 데이터 내려받기, 회원 탈퇴는 대시보드 '설정 › 계정'
+       (card.html#account)에서 회원이 직접 해요. 비밀번호를 잊은 회원만 운영자가 도와요: docs/SERVER.md의 '비밀번호를 잊은
        사용자 돕기' 순서대로 본인인지 확인(가입한 이메일로 받은 연락인지 등)하고, 서버를 끈 뒤
        node server/admin.js reset-password 이메일 로 임시 비밀번호를 만들어 직접 알려 주고, 서버를 다시 켜요.
        (그 회원은 모든 기기에서 로그아웃돼요.) 이 절차나 화면 이름이 바뀌면 이용약관 제4조와 처리방침 8번
@@ -32,12 +32,13 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>이용약관 - 온라인 명함</title>
+    <meta name="robots" content="noindex">
     <meta name="description" content="온라인 명함 서비스의 이용약관과 개인정보 처리방침이에요. 어떤 정보를 왜 받고 언제 지우는지 알려 드려요.">
     <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
     <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
     <link rel="manifest" href="assets/site.webmanifest">
     <meta name="theme-color" content="#FFFFFF">
-    <link rel="stylesheet" href="policy_style.css">
+    <link rel="stylesheet" href="css/policy_style.css">
 </head>
 <body>
     <!-- 키보드 사용자가 머리글을 건너뛰고 바로 문서 제목으로 가는 링크 (Tab을 처음 누르면 보임) -->
@@ -49,7 +50,8 @@
 
             <!-- 문서 바꾸기: 링크의 #값(#terms, #privacy)과 data-page가 같은 section이 보인다 (policy_script.js) -->
             <nav class="doc-nav" aria-label="정책 문서">
-                <ul>
+                <!-- role="list": 목록 점을 없애면(list-style: none) 사파리 화면 낭독기가 목록으로 읽지 않아서 적어 둠 -->
+                <ul role="list">
                     <li><a href="#terms" aria-current="page">이용약관</a></li>
                     <li><a href="#privacy">개인정보 처리방침</a></li>
                 </ul>
@@ -80,21 +82,20 @@
                     <!-- 좁은 화면에서는 policy_script.js가 접어 둠 (스크립트가 없으면 늘 펼쳐져 있음) -->
                     <details class="toc-box" open>
                         <summary class="toc-title">목차</summary>
-                        <ol>
+                        <ol role="list">
                             <li><a href="#terms-purpose">제1조 목적</a></li>
                             <li><a href="#terms-definitions">제2조 용어의 뜻</a></li>
                             <li><a href="#terms-changes">제3조 약관의 게시와 변경</a></li>
                             <li><a href="#terms-account">제4조 회원가입과 계정</a></li>
                             <li><a href="#terms-service">제5조 서비스의 내용과 이용 한도</a></li>
-                            <li><a href="#terms-search">제6조 검색·AI 노출</a></li>
-                            <li><a href="#terms-company">제7조 기업 일괄 등록</a></li>
-                            <li><a href="#terms-duties">제8조 회원의 의무와 금지 행위</a></li>
-                            <li><a href="#terms-content">제9조 게시물의 권리와 책임</a></li>
-                            <li><a href="#terms-suspension">제10조 서비스의 변경과 중단</a></li>
-                            <li><a href="#terms-withdrawal">제11조 회원 탈퇴와 이용 제한</a></li>
-                            <li><a href="#terms-privacy">제12조 개인정보 보호</a></li>
-                            <li><a href="#terms-liability">제13조 책임의 제한</a></li>
-                            <li><a href="#terms-dispute">제14조 분쟁 해결</a></li>
+                            <li><a href="#terms-company">제6조 기업 일괄 등록</a></li>
+                            <li><a href="#terms-duties">제7조 회원의 의무와 금지 행위</a></li>
+                            <li><a href="#terms-content">제8조 게시물의 권리와 책임</a></li>
+                            <li><a href="#terms-suspension">제9조 서비스의 변경과 중단</a></li>
+                            <li><a href="#terms-withdrawal">제10조 회원 탈퇴와 이용 제한</a></li>
+                            <li><a href="#terms-privacy">제11조 개인정보 보호</a></li>
+                            <li><a href="#terms-liability">제12조 책임의 제한</a></li>
+                            <li><a href="#terms-dispute">제13조 분쟁 해결</a></li>
                             <li><a href="#terms-addenda">부칙</a></li>
                         </ol>
                     </details>
@@ -110,7 +111,7 @@
                         <h2 id="terms-definitions">제2조 (용어의 뜻)</h2>
                         <p>이 약관에서 쓰는 용어의 뜻은 다음과 같습니다.</p>
                         <ol class="subitems">
-                            <li>“서비스”란 온라인 명함을 만들어 명함 주소와 QR 코드로 공유하고, 포트폴리오·검색·AI 노출·통계·기업 일괄 등록 기능을 이용할 수 있게 하는 웹 서비스를 말합니다.</li>
+                            <li>“서비스”란 온라인 명함을 만들어 명함 주소와 QR 코드로 공유하고, 포트폴리오·통계·기업 일괄 등록 기능을 이용할 수 있게 하는 웹 서비스를 말합니다.</li>
                             <li>“회원”이란 이 약관과 개인정보 처리방침에 동의하고 가입하여 계정을 가진 사람을 말합니다.</li>
                             <li>“기업 담당자”란 회원 가운데 기업 일괄 등록 기능으로 소속 직원의 명함을 만드는 사람을 말합니다.</li>
                             <li>“명함”이란 회원이 서비스에서 만들어 발행한 온라인 명함 페이지를 말합니다.</li>
@@ -155,11 +156,10 @@
                                     <li>명함 제작: 템플릿을 골라 정보를 넣고, 미리 본 뒤 명함을 발행하는 기능</li>
                                     <li>명함 주소와 QR 코드: 명함마다 고유한 주소와 QR 코드를 주는 기능. 명함 내용을 고쳐도 주소와 QR 코드는 바뀌지 않으며, 회원이 주소를 직접 바꾸면 예전 주소로 들어온 방문자도 새 주소로 안내합니다.</li>
                                     <li>포트폴리오: 명함에 파일이나 링크를 붙여 방문자가 보거나 내려받을 수 있게 하는 기능</li>
-                                    <li>검색·AI 노출: 회원이 동의한 명함을 검색엔진과 AI 서비스가 찾을 수 있게 공개하는 기능(제6조)</li>
-                                    <li>통계: 명함이 열린 횟수와 경로(QR·링크·검색·AI), 연락처 저장·전화·문자·이메일·SNS·포트폴리오를 누른 횟수를 날짜별로 보여 주는 기능</li>
-                                    <li>기업 일괄 등록: 직원 명단 파일(CSV)로 직원 명함을 한 번에 만드는 기능(제7조)</li>
+                                    <li>통계: 명함이 열린 횟수와 경로(QR·링크), 연락처 저장·전화·문자·이메일·SNS·포트폴리오를 누른 횟수를 날짜별로 보여 주는 기능</li>
+                                    <li>기업 일괄 등록: 직원 명단 파일(CSV)로 직원 명함을 한 번에 만드는 기능(제6조)</li>
                                     <li>연락처 저장: 방문자가 명함 정보를 휴대폰 연락처 파일로 내려받는 기능</li>
-                                    <li>계정 관리: 이름·이메일·비밀번호 변경, 소식 받기 설정, 내 데이터 내려받기, 회원 탈퇴</li>
+                                    <li>계정 관리: 이름·이메일·비밀번호 변경, 내 데이터 내려받기, 회원 탈퇴</li>
                                 </ol>
                             </li>
                             <li>서비스는 무료로 제공합니다. 유료 서비스를 새로 만들 때는 미리 알리고, 회원이 따로 동의한 경우에만 요금을 받습니다.</li>
@@ -176,18 +176,7 @@
                     </section>
 
                     <section class="clause">
-                        <h2 id="terms-search">제6조 (검색·AI 노출)</h2>
-                        <ol class="items">
-                            <li>회원이 명함마다 검색 노출에 동의하면, 운영자는 검색엔진과 AI 서비스가 그 명함을 찾고 읽을 수 있도록 명함의 공개 정보를 검색엔진이 읽기 쉬운 형태로 페이지에 함께 담고, 사이트맵(검색엔진에 알려 주는 주소 목록)에 명함 주소를 올리며, 검색엔진 알림 서비스에 명함 주소를 보낼 수 있습니다.</li>
-                            <li>검색 노출에 동의하지 않은 명함에는 검색 결과에 보여 주지 말라는 표시를 붙이고 사이트맵에서 뺍니다. 다만 명함 주소나 QR 코드를 받은 사람은 검색 노출 여부와 상관없이 명함을 볼 수 있습니다.</li>
-                            <li>검색 결과에 실제로 나오는지, 어떤 순서로 나오는지, AI 서비스가 어떻게 답하는지는 각 검색엔진과 AI 서비스가 정하며, 운영자는 이를 보장하지 않습니다.</li>
-                            <li>검색 노출을 끄거나 명함을 지워도, 이미 수집된 정보가 검색 결과나 AI 답변에서 사라지기까지는 각 서비스의 처리 일정에 따라 시간이 걸릴 수 있습니다.</li>
-                            <li>회원은 검색 노출 동의를 명함마다 언제든 켜고 끌 수 있으며, 운영자는 켜고 끈 시각을 기록으로 남깁니다.</li>
-                        </ol>
-                    </section>
-
-                    <section class="clause">
-                        <h2 id="terms-company">제7조 (기업 일괄 등록)</h2>
+                        <h2 id="terms-company">제6조 (기업 일괄 등록)</h2>
                         <ol class="items">
                             <li>기업 담당자는 직원 명단을 올려 직원 명함을 한 번에 만들 수 있습니다. 직원마다 고유한 명함 주소가 생기며, 명단을 다시 올려도 같은 직원의 주소는 그대로 유지됩니다.</li>
                             <li>기업 담당자는 직원 명단을 올리기 전에 직원의 정보를 명함으로 만들어 공개할 수 있는 정당한 근거(직원의 동의 등 법령에 따른 근거)를 갖추어야 하고, 명단의 정보가 정확하도록 관리해야 합니다.</li>
@@ -197,7 +186,7 @@
                     </section>
 
                     <section class="clause">
-                        <h2 id="terms-duties">제8조 (회원의 의무와 금지 행위)</h2>
+                        <h2 id="terms-duties">제7조 (회원의 의무와 금지 행위)</h2>
                         <ol class="items">
                             <li>회원은 관련 법령, 이 약관, 서비스 화면의 안내를 지켜야 합니다.</li>
                             <li>회원은 다음 행위를 해서는 안 됩니다.
@@ -219,18 +208,18 @@
                     </section>
 
                     <section class="clause">
-                        <h2 id="terms-content">제9조 (게시물의 권리와 책임)</h2>
+                        <h2 id="terms-content">제8조 (게시물의 권리와 책임)</h2>
                         <ol class="items">
                             <li>회원이 올린 게시물의 저작권 등 권리는 그 회원(또는 원래 권리를 가진 사람)에게 있습니다.</li>
-                            <li>회원은 운영자가 서비스를 제공하는 데 필요한 범위에서 게시물을 저장, 복제, 표시, 전송할 수 있도록 허락합니다. 여기에는 명함 페이지와 QR 코드를 보여 주는 일, 메신저 링크 미리보기와 검색엔진용 정보를 만드는 일, 검색 노출에 동의한 명함을 검색엔진과 AI 서비스가 읽을 수 있게 하는 일이 포함됩니다. 이 허락은 무상이며, 회원이 게시물을 지우거나 탈퇴하면 끝납니다.</li>
+                            <li>회원은 운영자가 서비스를 제공하는 데 필요한 범위에서 게시물을 저장, 복제, 표시, 전송할 수 있도록 허락합니다. 여기에는 명함 페이지와 QR 코드를 보여 주는 일, 메신저 링크 미리보기를 만드는 일이 포함됩니다. 이 허락은 무상이며, 회원이 게시물을 지우거나 탈퇴하면 끝납니다.</li>
                             <li>게시물 내용에 대한 책임은 그 게시물을 올린 회원에게 있으며, 운영자는 게시물을 미리 검토하지 않습니다.</li>
                             <li>게시물 때문에 사생활 침해나 명예훼손 등 권리를 침해당했다는 사람이 운영자 문의 창구(<span data-site="contactEmail">공개 전에 안내 예정</span>)로 삭제 등을 요청하면, 운영자는 「정보통신망 이용촉진 및 정보보호 등에 관한 법률」에 따라 그 게시물을 지우거나 임시로 보이지 않게 하는 조치를 하고, 그 사실을 게시물을 올린 회원에게 알립니다.</li>
-                            <li>운영자는 게시물이 제8조 제2항에 해당한다고 판단되면 그 게시물을 비공개로 돌리거나 지울 수 있습니다. 이 경우 그 이유를 회원에게 알리고 이의를 제기할 기회를 줍니다.</li>
+                            <li>운영자는 게시물이 제7조 제2항에 해당한다고 판단되면 그 게시물을 비공개로 돌리거나 지울 수 있습니다. 이 경우 그 이유를 회원에게 알리고 이의를 제기할 기회를 줍니다.</li>
                         </ol>
                     </section>
 
                     <section class="clause">
-                        <h2 id="terms-suspension">제10조 (서비스의 변경과 중단)</h2>
+                        <h2 id="terms-suspension">제9조 (서비스의 변경과 중단)</h2>
                         <ol class="items">
                             <li>운영자는 더 나은 서비스를 위해 기능을 바꾸거나 새로 만들 수 있으며, 회원에게 중요한 변경은 미리 알립니다.</li>
                             <li>운영자는 시스템 점검·교체, 장애, 통신 두절, 천재지변 등 부득이한 사유가 있으면 서비스를 잠시 멈출 수 있습니다. 이 경우 미리 알리되, 미리 알릴 수 없었던 사정이 있으면 멈춘 뒤에 바로 알립니다.</li>
@@ -239,33 +228,33 @@
                     </section>
 
                     <section class="clause">
-                        <h2 id="terms-withdrawal">제11조 (회원 탈퇴와 이용 제한)</h2>
+                        <h2 id="terms-withdrawal">제10조 (회원 탈퇴와 이용 제한)</h2>
                         <ol class="items">
                             <li>회원은 언제든 대시보드의 계정 화면에서 비밀번호를 확인한 뒤 탈퇴할 수 있습니다.</li>
                             <li>탈퇴하면 회원의 계정, 명함, 프로필 사진, 포트폴리오 파일, 기업 명단과 직원 명함, 통계, 로그인 정보가 바로 지워지며 되살릴 수 없습니다(장애 대비 백업의 보관은 <a href="#privacy-destruction">개인정보 처리방침</a>을 따릅니다). 지워진 명함의 주소와 QR 코드로는 더 이상 명함이 열리지 않으므로, 필요한 정보는 탈퇴하기 전에 ‘내 데이터 내려받기’로 보관하기 바랍니다.</li>
-                            <li>운영자는 회원이 제8조를 어기면 그 정도에 따라 경고, 게시물 비공개, 일정 기간 이용 정지, 이용 계약 해지 등의 조치를 할 수 있습니다. 조치를 할 때는 그 이유를 알리고 이의를 제기할 기회를 주며, 이의가 정당하면 바로 조치를 풉니다. 다만 불법 촬영물이나 피싱처럼 피해가 빠르게 커질 수 있는 경우에는 먼저 조치한 뒤 알릴 수 있습니다.</li>
+                            <li>운영자는 회원이 제7조를 어기면 그 정도에 따라 경고, 게시물 비공개, 일정 기간 이용 정지, 이용 계약 해지 등의 조치를 할 수 있습니다. 조치를 할 때는 그 이유를 알리고 이의를 제기할 기회를 주며, 이의가 정당하면 바로 조치를 풉니다. 다만 불법 촬영물이나 피싱처럼 피해가 빠르게 커질 수 있는 경우에는 먼저 조치한 뒤 알릴 수 있습니다.</li>
                         </ol>
                     </section>
 
                     <section class="clause">
-                        <h2 id="terms-privacy">제12조 (개인정보 보호)</h2>
+                        <h2 id="terms-privacy">제11조 (개인정보 보호)</h2>
                         <p>운영자는 「개인정보 보호법」 등 관련 법령과 <a href="#privacy">개인정보 처리방침</a>에 따라 회원과 방문자의 개인정보를 보호합니다.</p>
                     </section>
 
                     <section class="clause">
-                        <h2 id="terms-liability">제13조 (책임의 제한)</h2>
+                        <h2 id="terms-liability">제12조 (책임의 제한)</h2>
                         <ol class="items">
                             <li>운영자는 천재지변, 전쟁, 정전, 통신망이나 호스팅 업체의 장애 등 운영자가 막을 수 없는 사유로 서비스를 제공하지 못한 경우에는 책임을 지지 않습니다.</li>
                             <li>운영자는 회원의 잘못(비밀번호 관리 소홀, 잘못된 정보 입력 등)으로 생긴 손해에 대해 책임을 지지 않습니다.</li>
                             <li>운영자는 회원과 방문자 사이, 또는 회원끼리 서비스를 매개로 생긴 분쟁에 개입할 의무가 없으며, 그로 인한 손해에 대해 책임을 지지 않습니다.</li>
-                            <li>검색엔진, AI 서비스, 메신저 등 외부 서비스가 공개된 명함 정보를 수집·저장·표시하는 방식과 그 결과는 운영자가 정할 수 없으며, 운영자는 이에 대해 책임을 지지 않습니다.</li>
+                            <li>메신저 등 외부 서비스가 공개된 명함 정보를 수집·저장·표시하는 방식과 그 결과는 운영자가 정할 수 없으며, 운영자는 이에 대해 책임을 지지 않습니다.</li>
                             <li>운영자는 무료로 제공하는 서비스의 이용과 관련하여 운영자의 고의나 중대한 과실이 없는 한 손해를 배상하지 않습니다.</li>
                             <li>제1항부터 제5항까지의 내용에도 불구하고, 운영자의 고의나 중대한 과실로 생긴 손해와 개인정보 유출처럼 관련 법령이 운영자의 책임을 정하고 있는 손해는 그 법령에 따릅니다.</li>
                         </ol>
                     </section>
 
                     <section class="clause">
-                        <h2 id="terms-dispute">제14조 (분쟁 해결)</h2>
+                        <h2 id="terms-dispute">제13조 (분쟁 해결)</h2>
                         <ol class="items">
                             <li>운영자와 회원은 서비스와 관련한 분쟁을 원만하게 해결하기 위해 성실히 협의합니다. 문의와 불만은 운영자 문의 창구(<span data-site="contactEmail">공개 전에 안내 예정</span>)로 받으며, 운영자는 빠르게 답하고 늦어질 때는 그 이유와 처리 일정을 알립니다.</li>
                             <li>이 약관과 서비스 이용에는 대한민국 법을 적용합니다.</li>
@@ -301,7 +290,7 @@
                     <!-- 좁은 화면에서는 policy_script.js가 접어 둠 (스크립트가 없으면 늘 펼쳐져 있음) -->
                     <details class="toc-box" open>
                         <summary class="toc-title">목차</summary>
-                        <ol>
+                        <ol role="list">
                             <li><a href="#privacy-summary">한눈에 보기</a></li>
                             <li><a href="#privacy-purpose">1. 처리 목적</a></li>
                             <li><a href="#privacy-items">2. 처리하는 개인정보 항목</a></li>
@@ -325,11 +314,11 @@
                     <!-- 쉬운 말 요약 (자세한 내용은 아래 조항) -->
                     <section class="summary">
                         <h2 id="privacy-summary">한눈에 보기</h2>
-                        <ul class="summary-list">
+                        <ul class="summary-list" role="list">
                             <li><strong>받는 정보</strong> 가입할 때 이름·이메일·비밀번호, 그리고 회원이 명함에 직접 넣은 정보만 받아요.</li>
-                            <li><strong>쓰는 곳</strong> 명함을 만들고 공유하는 일, 로그인 유지, 명함 열람 통계에 써요. 소식 메일은 받기로 한 분께만 보내고, 계정 화면에서 언제든 끌 수 있어요.</li>
+                            <li><strong>쓰는 곳</strong> 명함을 만들고 공유하는 일, 로그인 유지, 명함 열람 통계에 써요.</li>
                             <li><strong>보관 기간</strong> 탈퇴하거나 명함·파일을 지우면 바로 지워요. 장애에 대비한 백업에는 잠시(최근 7개) 남았다가 자동으로 사라져요.</li>
-                            <li><strong>다른 곳에 주기</strong> 하지 않아요. 다만 공개한 명함은 누구나 볼 수 있고, 검색 노출을 켜면 검색엔진·AI가 읽어 갈 수 있어요.</li>
+                            <li><strong>다른 곳에 주기</strong> 하지 않아요. 다만 공개한 명함은 주소나 QR을 아는 사람이면 누구나 볼 수 있어요. 검색엔진에는 올리지 않아요.</li>
                             <li><strong>쿠키</strong> 로그인 쿠키 하나만 써요. 광고·추적 쿠키는 없어요.</li>
                             <li><strong>방문자 통계</strong> 횟수만 세요. 누가 봤는지는 남기지 않아요.</li>
                         </ul>
@@ -341,10 +330,8 @@
                         <ol class="subitems">
                             <li>회원 관리: 가입 의사 확인, 본인 식별과 로그인, 비밀번호를 잊은 회원의 본인 확인, 부정 이용 방지, 탈퇴 처리, 문의 응대와 공지 전달</li>
                             <li>명함 서비스 제공: 명함 제작과 발행, 명함 주소와 QR 코드 제공, 프로필 사진과 포트폴리오 파일 보관과 전달</li>
-                            <li>검색·AI 노출: 회원이 동의한 명함을 검색엔진과 AI 서비스가 찾을 수 있도록 공개</li>
                             <li>통계 제공: 명함 주인에게 명함 열람·클릭 횟수 제공</li>
                             <li>기업 일괄 등록: 기업 담당자가 맡긴 직원 명함의 제작과 관리</li>
-                            <li>소식 안내(선택): 동의한 회원에게만 새 기능과 이벤트 소식을 이메일로 안내</li>
                         </ol>
                     </section>
 
@@ -352,46 +339,42 @@
                         <h2 id="privacy-items">2. 처리하는 개인정보 항목</h2>
                         <p>운영자는 서비스에 꼭 필요한 정보만 받습니다. 대부분은 회원이 가입하거나, 명함을 만들고 고치거나, 파일과 명단을 올릴 때 직접 입력한 정보이고, 일부는 서비스를 이용하는 동안 자동으로 생깁니다.</p>
                         <div class="table-wrap">
-                            <table class="data-table">
+                            <table class="data-table" role="table">
                                 <caption class="sr-only">처리하는 개인정보 항목</caption>
-                                <thead>
-                                    <tr>
-                                        <th scope="col">구분</th>
-                                        <th scope="col">항목</th>
+                                <thead role="rowgroup">
+                                    <tr role="row">
+                                        <th scope="col" role="columnheader">구분</th>
+                                        <th scope="col" role="columnheader">항목</th>
                                     </tr>
                                 </thead>
-                                <tbody>
-                                    <tr>
-                                        <th scope="row">회원 정보(필수)</th>
-                                        <td>이름, 이메일, 비밀번호(암호화하여 저장), 이용약관·개인정보 처리방침 동의 여부와 시각, 이메일을 바꾼 시각</td>
+                                <tbody role="rowgroup">
+                                    <tr role="row">
+                                        <th scope="row" role="rowheader">회원 정보(필수)</th>
+                                        <td role="cell">이름, 이메일, 비밀번호(암호화하여 저장), 이용약관·개인정보 처리방침 동의 여부와 시각, 이메일을 바꾼 시각</td>
                                     </tr>
-                                    <tr>
-                                        <th scope="row">소식 받기(선택)</th>
-                                        <td>동의 여부, 동의하거나 철회한 시각과 그 변경 기록(최근 50번)</td>
+                                    <tr role="row">
+                                        <th scope="row" role="rowheader">명함</th>
+                                        <td role="cell">이름(필수), 프로필 사진(넣은 경우), 직함, 회사, 한 줄 소개, 휴대폰 번호, 이메일, SNS 주소, 포트폴리오 링크, 템플릿, 항목별 공개 설정, 명함 주소(바꾼 경우 예전 주소 포함)</td>
                                     </tr>
-                                    <tr>
-                                        <th scope="row">명함</th>
-                                        <td>이름(필수), 프로필 사진(넣은 경우), 직함, 회사, 한 줄 소개, 휴대폰 번호, 이메일, SNS 주소, 포트폴리오 링크, 템플릿, 항목별 공개 설정, 검색 노출 동의 기록(켜고 끈 시각), 명함 주소(바꾼 경우 예전 주소 포함)</td>
+                                    <tr role="row">
+                                        <th scope="row" role="rowheader">프로필 사진</th>
+                                        <td role="cell">회원이 고른 사진의 가운데를 정사각형으로 잘라 400×400 크기로 줄인 JPEG 파일. 사진을 줄이면서 위치 정보 같은 사진 속 숨은 정보는 빼고 저장합니다.</td>
                                     </tr>
-                                    <tr>
-                                        <th scope="row">프로필 사진</th>
-                                        <td>회원이 고른 사진의 가운데를 정사각형으로 잘라 400×400 크기로 줄인 JPEG 파일. 사진을 줄이면서 위치 정보 같은 사진 속 숨은 정보는 빼고 저장합니다.</td>
+                                    <tr role="row">
+                                        <th scope="row" role="rowheader">포트폴리오 파일</th>
+                                        <td role="cell">회원이 올린 파일, 파일 이름과 크기, 회원이 정한 제목</td>
                                     </tr>
-                                    <tr>
-                                        <th scope="row">포트폴리오 파일</th>
-                                        <td>회원이 올린 파일, 파일 이름과 크기, 회원이 정한 제목</td>
+                                    <tr role="row">
+                                        <th scope="row" role="rowheader">기업 일괄 등록</th>
+                                        <td role="cell">회사 이름·소개·명함 디자인 설정, 직원 명단(이름, 직함, 부서, 휴대폰 번호, 이메일)</td>
                                     </tr>
-                                    <tr>
-                                        <th scope="row">기업 일괄 등록</th>
-                                        <td>회사 이름·소개·명함 디자인 설정, 직원 명단(이름, 직함, 부서, 휴대폰 번호, 이메일)</td>
+                                    <tr role="row">
+                                        <th scope="row" role="rowheader">이용하면서 생기는 정보</th>
+                                        <td role="cell">로그인 쿠키, 명함별·날짜별 열람과 클릭 횟수</td>
                                     </tr>
-                                    <tr>
-                                        <th scope="row">이용하면서 생기는 정보</th>
-                                        <td>로그인 쿠키, 명함별·날짜별 열람과 클릭 횟수</td>
-                                    </tr>
-                                    <tr>
-                                        <th scope="row">잠시 쓰고 저장하지 않는 정보</th>
-                                        <td>접속 IP 주소, 브라우저 종류 정보, 이전 페이지 주소. 로그인 시도 제한, 중복 열람 걸러내기, 유입 경로 구분에만 쓰고 저장하지 않습니다(<a href="#privacy-stats">11번</a>).</td>
+                                    <tr role="row">
+                                        <th scope="row" role="rowheader">잠시 쓰고 저장하지 않는 정보</th>
+                                        <td role="cell">접속 IP 주소, 브라우저 종류 정보. 로그인 시도 제한과 중복 열람 걸러내기에만 쓰고 저장하지 않습니다(<a href="#privacy-stats">11번</a>).</td>
                                     </tr>
                                 </tbody>
                             </table>
@@ -406,58 +389,54 @@
                         <h2 id="privacy-retention">3. 개인정보의 보유·이용 기간</h2>
                         <p>운영자는 아래 기간 동안만 개인정보를 보관하고, 기간이 끝나거나 회원이 지우면 바로 파기합니다.</p>
                         <div class="table-wrap">
-                            <table class="data-table">
+                            <table class="data-table" role="table">
                                 <caption class="sr-only">개인정보의 보유·이용 기간</caption>
-                                <thead>
-                                    <tr>
-                                        <th scope="col">정보</th>
-                                        <th scope="col">보유 기간</th>
+                                <thead role="rowgroup">
+                                    <tr role="row">
+                                        <th scope="col" role="columnheader">정보</th>
+                                        <th scope="col" role="columnheader">보유 기간</th>
                                     </tr>
                                 </thead>
-                                <tbody>
-                                    <tr>
-                                        <th scope="row">회원 정보(이름, 이메일, 비밀번호, 동의 기록)</th>
-                                        <td>회원 탈퇴 시까지. 이메일을 바꾸면 예전 이메일은 남기지 않습니다.</td>
+                                <tbody role="rowgroup">
+                                    <tr role="row">
+                                        <th scope="row" role="rowheader">회원 정보(이름, 이메일, 비밀번호, 동의 기록)</th>
+                                        <td role="cell">회원 탈퇴 시까지. 이메일을 바꾸면 예전 이메일은 남기지 않습니다.</td>
                                     </tr>
-                                    <tr>
-                                        <th scope="row">소식 받기 동의와 변경 기록</th>
-                                        <td>회원 탈퇴 시까지. 동의를 끄면 그때부터 소식을 보내지 않으며, 켜고 끈 기록은 최근 50번까지만 남깁니다.</td>
+                                    <tr role="row">
+                                        <th scope="row" role="rowheader">명함, 프로필 사진, 포트폴리오 파일</th>
+                                        <td role="cell">회원이 지우거나 탈퇴할 때까지</td>
                                     </tr>
-                                    <tr>
-                                        <th scope="row">명함, 프로필 사진, 포트폴리오 파일</th>
-                                        <td>회원이 지우거나 탈퇴할 때까지</td>
+                                    <tr role="row">
+                                        <th scope="row" role="rowheader">기업 정보와 직원 명단</th>
+                                        <td role="cell">기업 담당자가 기업 데이터를 지우거나 탈퇴할 때까지</td>
                                     </tr>
-                                    <tr>
-                                        <th scope="row">기업 정보와 직원 명단</th>
-                                        <td>기업 담당자가 기업 데이터를 지우거나 탈퇴할 때까지</td>
+                                    <tr role="row">
+                                        <th scope="row" role="rowheader">직원 명함</th>
+                                        <td role="cell">직원이 명단에서 빠지거나 기업 데이터를 지우면 바로 비활성으로 바뀌고, 회사 이름과 같은 직원을 알아보는 구분값(<a href="#privacy-company">7번</a>)만 남긴 채 나머지 직원 정보는 지웁니다. 남은 기록은 기업 담당자가 탈퇴할 때 지웁니다.</td>
                                     </tr>
-                                    <tr>
-                                        <th scope="row">직원 명함</th>
-                                        <td>직원이 명단에서 빠지거나 기업 데이터를 지우면 바로 비활성으로 바뀌고, 회사 이름과 같은 직원을 알아보는 구분값(<a href="#privacy-company">7번</a>)만 남긴 채 나머지 직원 정보는 지웁니다. 남은 기록은 기업 담당자가 탈퇴할 때 지웁니다.</td>
+                                    <tr role="row">
+                                        <th scope="row" role="rowheader">명함 열람 통계(횟수)</th>
+                                        <td role="cell">명함을 지우거나 탈퇴할 때까지</td>
                                     </tr>
-                                    <tr>
-                                        <th scope="row">명함 열람 통계(횟수)</th>
-                                        <td>명함을 지우거나 탈퇴할 때까지</td>
+                                    <tr role="row">
+                                        <th scope="row" role="rowheader">지운 명함의 주소</th>
+                                        <td role="cell">다른 사람이 같은 주소를 가져가 사칭하지 못하도록 주소 글자만 계속 남겨 둡니다. 그 주소로 들어오면 명함을 찾을 수 없다는 안내만 보이고, 탈퇴하면 그 주소가 누구의 것이었는지도 지웁니다.</td>
                                     </tr>
-                                    <tr>
-                                        <th scope="row">지운 명함의 주소</th>
-                                        <td>다른 사람이 같은 주소를 가져가 사칭하지 못하도록 주소 글자만 계속 남겨 둡니다. 그 주소로 들어오면 명함을 찾을 수 없다는 안내만 보이고, 탈퇴하면 그 주소가 누구의 것이었는지도 지웁니다.</td>
+                                    <tr role="row">
+                                        <th scope="row" role="rowheader">로그인 정보</th>
+                                        <td role="cell">로그아웃할 때까지. ‘로그인 상태 유지’를 고르면 최대 30일, 고르지 않으면 브라우저를 닫을 때까지(최대 12시간). 이메일이나 비밀번호를 바꾸면 지금 쓰는 기기를 뺀 다른 기기의 로그인 정보를, 임시 비밀번호를 받으면 모든 기기의 로그인 정보를 바로 지웁니다.</td>
                                     </tr>
-                                    <tr>
-                                        <th scope="row">로그인 정보</th>
-                                        <td>로그아웃할 때까지. ‘로그인 상태 유지’를 고르면 최대 30일, 고르지 않으면 브라우저를 닫을 때까지(최대 12시간). 이메일이나 비밀번호를 바꾸면 지금 쓰는 기기를 뺀 다른 기기의 로그인 정보를, 임시 비밀번호를 받으면 모든 기기의 로그인 정보를 바로 지웁니다.</td>
+                                    <tr role="row">
+                                        <th scope="row" role="rowheader">로그인·가입 시도 제한에 쓰는 IP 주소와 이메일</th>
+                                        <td role="cell">서버 메모리에서 15분~1시간 (저장하지 않음)</td>
                                     </tr>
-                                    <tr>
-                                        <th scope="row">로그인·가입 시도 제한에 쓰는 IP 주소와 이메일</th>
-                                        <td>서버 메모리에서 15분~1시간 (저장하지 않음)</td>
+                                    <tr role="row">
+                                        <th scope="row" role="rowheader">중복 열람 확인 값</th>
+                                        <td role="cell">서버 메모리에서 30분 (저장하지 않음)</td>
                                     </tr>
-                                    <tr>
-                                        <th scope="row">중복 열람 확인 값</th>
-                                        <td>서버 메모리에서 30분 (저장하지 않음)</td>
-                                    </tr>
-                                    <tr>
-                                        <th scope="row">장애 대비 백업</th>
-                                        <td>하루에 한 번 저장소 전체를 복사해 최근 7개만 둡니다. 지운 정보도 지우기 전에 만든 백업에는 남아 있다가, 그 백업이 오래되어 지워질 때 함께 사라집니다(매일 백업하면 7일). 올린 파일은 백업하지 않습니다.</td>
+                                    <tr role="row">
+                                        <th scope="row" role="rowheader">장애 대비 백업</th>
+                                        <td role="cell">하루에 한 번 저장소 전체를 복사해 최근 7개만 둡니다. 지운 정보도 지우기 전에 만든 백업에는 남아 있다가, 그 백업이 오래되어 지워질 때 함께 사라집니다(매일 백업하면 7일). 올린 파일은 백업하지 않습니다.</td>
                                     </tr>
                                 </tbody>
                             </table>
@@ -479,9 +458,9 @@
                         <ol class="items">
                             <li>운영자는 이용자의 개인정보를 제3자에게 제공하지 않습니다. 다만 이용자가 따로 동의한 경우, 법률에 특별한 규정이 있는 경우, 수사기관이 법령에 정해진 절차와 방법에 따라 요구하는 경우에는 예외로 합니다.</li>
                             <li>명함은 회원이 스스로 공개하는 페이지입니다. 명함에서 공개로 둔 항목(프로필 사진을 넣었으면 사진 포함)은 명함 주소나 QR 코드를 아는 사람이라면 누구나 볼 수 있고, 방문자는 이를 연락처에 저장하거나 다른 사람에게 다시 공유할 수 있습니다. 메신저에 명함 주소를 붙여 넣으면 메신저가 링크 미리보기를 만들기 위해 공개 정보를 읽어 갈 수 있습니다.</li>
-                            <li>검색 노출에 동의한 명함은 누구나 찾을 수 있는 공개 웹페이지가 됩니다. 검색엔진과 AI 서비스는 이 페이지를 읽어 가서 검색 결과나 답변에 보여 줄 수 있습니다. 이는 운영자가 개인정보를 넘기는 것이 아니라 회원이 공개한 페이지를 각 서비스가 수집하는 것이며, 수집한 정보는 각 서비스의 정책에 따라 처리됩니다. 운영자는 검색엔진이 명함을 더 빨리 찾을 수 있도록 명함 주소를 사이트맵에 올리거나 검색엔진 알림 서비스에 보낼 수 있으며, 이때 명함 주소 말고 다른 정보는 보내지 않습니다.</li>
-                            <li>공개 명함에는 회원이 공개로 둔 항목만 들어갑니다. 비공개로 돌린 항목(휴대폰 번호, 이메일, SNS, 포트폴리오)과 비어 있는 항목은 명함 페이지에도, 검색엔진용 정보에도 들어가지 않습니다.</li>
-                            <li>검색 노출은 명함마다 언제든 끌 수 있습니다. 끄면 그 명함에 검색 결과에 보여 주지 말라는 표시를 붙이고 사이트맵에서 뺍니다. 이미 수집된 정보가 검색 결과나 AI 답변에서 사라지기까지는 각 서비스의 일정에 따라 시간이 걸릴 수 있습니다. 검색 노출을 꺼도 명함 주소나 QR 코드를 아는 사람은 계속 명함을 볼 수 있으므로, 명함이 아예 보이지 않게 하려면 명함을 지우면 됩니다.</li>
+                            <li>운영자는 명함 페이지에 검색 결과에 보여 주지 말라는 표시(noindex)를 붙여, 검색엔진에 명함을 올리지 않습니다.</li>
+                            <li>공개 명함에는 회원이 공개로 둔 항목만 들어갑니다. 비공개로 돌린 항목(휴대폰 번호, 이메일, SNS, 포트폴리오)과 비어 있는 항목은 명함 페이지에 들어가지 않습니다.</li>
+                            <li>명함 주소나 QR 코드를 아는 사람은 계속 명함을 볼 수 있으므로, 명함이 아예 보이지 않게 하려면 명함을 지우면 됩니다.</li>
                         </ol>
                     </section>
 
@@ -489,20 +468,21 @@
                         <h2 id="privacy-outsourcing">6. 개인정보 처리의 위탁과 국외 이전</h2>
                         <p>운영자는 서비스를 운영하기 위해 다음과 같이 개인정보 처리 업무를 맡기고 있습니다.</p>
                         <div class="table-wrap">
-                            <table class="data-table">
+                            <table class="data-table" role="table">
                                 <caption class="sr-only">개인정보 처리 위탁</caption>
-                                <thead>
-                                    <tr>
-                                        <th scope="col">받는 곳(수탁자)</th>
-                                        <th scope="col">맡기는 일</th>
-                                        <th scope="col">보유·이용 기간</th>
+                                <thead role="rowgroup">
+                                    <tr role="row">
+                                        <th scope="col" role="columnheader">받는 곳(수탁자)</th>
+                                        <th scope="col" role="columnheader">맡기는 일</th>
+                                        <th scope="col" role="columnheader">보유·이용 기간</th>
                                     </tr>
                                 </thead>
-                                <tbody>
-                                    <tr>
-                                        <th scope="row"><span data-site="hostingProvider">서버 호스팅 업체(공개 전에 안내 예정)</span></th>
-                                        <td>서버 운영과 데이터 보관</td>
-                                        <td>회원 탈퇴 또는 위탁 계약이 끝날 때까지</td>
+                                <tbody role="rowgroup">
+                                    <!-- cell-label: 휴대폰에서 줄을 카드처럼 쌓을 때만 보이는 칸 이름 (화면 낭독기는 머리글 줄을 읽으므로 aria-hidden) -->
+                                    <tr role="row">
+                                        <th scope="row" role="rowheader"><span class="cell-label" aria-hidden="true">받는 곳(수탁자)</span><span data-site="hostingProvider">서버 호스팅 업체(공개 전에 안내 예정)</span></th>
+                                        <td role="cell"><span class="cell-label" aria-hidden="true">맡기는 일</span>서버 운영과 데이터 보관</td>
+                                        <td role="cell"><span class="cell-label" aria-hidden="true">보유·이용 기간</span>회원 탈퇴 또는 위탁 계약이 끝날 때까지</td>
                                     </tr>
                                 </tbody>
                             </table>
@@ -528,30 +508,30 @@
                         <h2 id="privacy-rights">8. 정보주체의 권리와 행사 방법</h2>
                         <p>이용자는 언제든 자신의 개인정보에 대해 다음 권리를 행사할 수 있습니다. 대부분은 서비스 화면에서 바로 할 수 있습니다. 비밀번호를 잊었다면 아래 <a href="#privacy-password">비밀번호를 잊었을 때</a>를 참고해 주세요.</p>
                         <div class="table-wrap">
-                            <table class="data-table">
+                            <table class="data-table" role="table">
                                 <caption class="sr-only">권리별 행사 방법</caption>
-                                <thead>
-                                    <tr>
-                                        <th scope="col">권리</th>
-                                        <th scope="col">서비스에서 하는 방법</th>
+                                <thead role="rowgroup">
+                                    <tr role="row">
+                                        <th scope="col" role="columnheader">권리</th>
+                                        <th scope="col" role="columnheader">서비스에서 하는 방법</th>
                                     </tr>
                                 </thead>
-                                <tbody>
-                                    <tr>
-                                        <th scope="row">열람·내려받기</th>
-                                        <td>대시보드에서 내 명함과 통계를 볼 수 있고, <a href="card.html#account">계정 화면</a>이나 <a href="card.html#privacy">개인정보 화면</a>의 ‘내 데이터 내려받기’로 계정 정보(동의 기록 포함), 명함, 기업 명단, 통계, 파일 목록을 한 파일(JSON)로 받을 수 있습니다.</td>
+                                <tbody role="rowgroup">
+                                    <tr role="row">
+                                        <th scope="row" role="rowheader">열람·내려받기</th>
+                                        <td role="cell">대시보드에서 내 명함과 통계를 볼 수 있고, <a href="card.html#account">계정 화면</a>이나 <a href="card.html#privacy">개인정보 화면</a>의 ‘내 데이터 내려받기’로 계정 정보(동의 기록 포함), 명함, 기업 명단, 통계, 파일 목록을 한 파일(JSON)로 받을 수 있습니다.</td>
                                     </tr>
-                                    <tr>
-                                        <th scope="row">정정</th>
-                                        <td>명함 내용은 명함 제작 화면에서, 이름과 이메일은 <a href="card.html#account">계정 화면</a>에서 고칠 수 있습니다. 이메일을 바꿀 때는 지금 비밀번호를 한 번 더 확인하며, 바꾸고 나면 지금 쓰는 기기를 뺀 다른 기기의 로그인이 끊깁니다.</td>
+                                    <tr role="row">
+                                        <th scope="row" role="rowheader">정정</th>
+                                        <td role="cell">명함 내용은 명함 제작 화면에서, 이름과 이메일은 <a href="card.html#account">계정 화면</a>에서 고칠 수 있습니다. 이메일을 바꿀 때는 지금 비밀번호를 한 번 더 확인하며, 바꾸고 나면 지금 쓰는 기기를 뺀 다른 기기의 로그인이 끊깁니다.</td>
                                     </tr>
-                                    <tr>
-                                        <th scope="row">삭제</th>
-                                        <td>명함, 포트폴리오 파일, 기업 데이터는 각 화면에서 지울 수 있고, 계정 화면에서 회원 탈퇴를 하면 모든 정보가 바로 지워집니다.</td>
+                                    <tr role="row">
+                                        <th scope="row" role="rowheader">삭제</th>
+                                        <td role="cell">명함, 포트폴리오 파일, 기업 데이터는 각 화면에서 지울 수 있고, 계정 화면에서 회원 탈퇴를 하면 모든 정보가 바로 지워집니다.</td>
                                     </tr>
-                                    <tr>
-                                        <th scope="row">처리 정지·동의 철회</th>
-                                        <td>개인정보 화면에서 명함마다 검색 노출을 끄거나 휴대폰 번호·이메일·SNS·포트폴리오를 항목별로 비공개로 돌릴 수 있습니다. 소식 받기 동의는 계정 화면에서 언제든 켜고 끌 수 있으며, 켜고 끈 시각은 기록으로 남습니다(최근 50번).</td>
+                                    <tr role="row">
+                                        <th scope="row" role="rowheader">처리 정지·동의 철회</th>
+                                        <td role="cell">개인정보 화면에서 명함마다 휴대폰 번호·이메일·SNS·포트폴리오를 항목별로 비공개로 돌릴 수 있습니다.</td>
                                     </tr>
                                 </tbody>
                             </table>
@@ -585,20 +565,20 @@
                         <h2 id="privacy-cookies">10. 쿠키의 설치·운영과 거부</h2>
                         <p>쿠키는 웹사이트가 이용자의 브라우저에 저장하는 작은 파일입니다. 운영자는 로그인 상태를 유지하는 쿠키 하나만 씁니다.</p>
                         <div class="table-wrap">
-                            <table class="data-table fit-head">
+                            <table class="data-table fit-head" role="table">
                                 <caption class="sr-only">서비스가 쓰는 쿠키</caption>
-                                <thead>
-                                    <tr>
-                                        <th scope="col">이름</th>
-                                        <th scope="col">쓰는 목적</th>
-                                        <th scope="col">보관 기간</th>
+                                <thead role="rowgroup">
+                                    <tr role="row">
+                                        <th scope="col" role="columnheader">이름</th>
+                                        <th scope="col" role="columnheader">쓰는 목적</th>
+                                        <th scope="col" role="columnheader">보관 기간</th>
                                     </tr>
                                 </thead>
-                                <tbody>
-                                    <tr>
-                                        <th scope="row"><code>oc_sid</code></th>
-                                        <td>로그인 상태 유지. 무작위로 만든 값만 담고, 이름이나 이메일 같은 개인정보는 담지 않습니다.</td>
-                                        <td>로그아웃할 때까지. ‘로그인 상태 유지’를 고르면 30일, 고르지 않으면 브라우저를 닫을 때까지</td>
+                                <tbody role="rowgroup">
+                                    <tr role="row">
+                                        <th scope="row" role="rowheader"><span class="cell-label" aria-hidden="true">이름</span><code>oc_sid</code></th>
+                                        <td role="cell"><span class="cell-label" aria-hidden="true">쓰는 목적</span>로그인 상태 유지. 무작위로 만든 값만 담고, 이름이나 이메일 같은 개인정보는 담지 않습니다.</td>
+                                        <td role="cell"><span class="cell-label" aria-hidden="true">보관 기간</span>로그아웃할 때까지. ‘로그인 상태 유지’를 고르면 30일, 고르지 않으면 브라우저를 닫을 때까지</td>
                                     </tr>
                                 </tbody>
                             </table>
@@ -613,10 +593,10 @@
                         <h2 id="privacy-stats">11. 명함 열람 통계</h2>
                         <p>운영자는 명함 주인이 자기 명함이 얼마나 열렸는지 알 수 있도록 명함별·날짜별 횟수만 저장합니다. 누가 봤는지는 저장하지 않습니다.</p>
                         <ol class="subitems">
-                            <li>세는 것: 명함이 열린 횟수와 들어온 경로(QR·링크·검색·AI), 연락처 저장·전화·문자·이메일·SNS·포트폴리오를 누른 횟수</li>
-                            <li>경로 구분: 명함 주소에 붙은 출처 표시(QR 코드나 AI 서비스가 붙이는 표시)와 이전 페이지 주소의 도메인(검색 사이트, AI 서비스 등)만 보고 네 경로 가운데 하나로 나눈 뒤, 이전 페이지 주소는 바로 버립니다.</li>
+                            <li>세는 것: 명함이 열린 횟수와 들어온 경로(QR·링크), 연락처 저장·전화·문자·이메일·SNS·포트폴리오를 누른 횟수</li>
+                            <li>경로 구분: QR 코드의 주소에는 출처 표시(?src=qr)가 붙어 있어서, 이 표시가 있으면 QR, 없으면 링크로 셉니다.</li>
                             <li>중복 걸러내기: 같은 사람이 30분 안에 같은 명함을 다시 열거나 같은 버튼을 다시 누르면 한 번만 셉니다. 이를 위해 접속 IP 주소와 브라우저 정보에 매일 새로 만드는 무작위 값을 섞어 되돌릴 수 없게 바꾼 값을 서버 메모리에만 잠시 둡니다. 원래 IP 주소와 브라우저 정보는 파일이나 데이터베이스에 저장하지 않으며, 무작위 값이 매일 바뀌므로 날짜가 다르면 같은 사람인지 알 수 없습니다.</li>
-                            <li>세지 않는 것: 명함 주인이 로그인한 채 자기 명함을 볼 때, 검색엔진 로봇이나 링크 미리보기 같은 자동 접속</li>
+                            <li>세지 않는 것: 명함 주인이 로그인한 채 자기 명함을 볼 때, 로봇이나 링크 미리보기 같은 자동 접속</li>
                         </ol>
                     </section>
 
@@ -673,7 +653,7 @@
     </footer>
 
     <!-- 운영 정보(site_config.js) → 그 정보를 채우고 주소의 #값에 맞는 문서 보여 주기 (policy_script.js) -->
-    <script src="site_config.js"></script>
-    <script src="policy_script.js"></script>
+    <script src="js/site_config.js"></script>
+    <script src="js/policy_script.js"></script>
 </body>
 </html>

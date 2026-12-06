@@ -84,15 +84,13 @@
   const agreeAll = document.getElementById('agreeAll');
   const agreeTerms = document.getElementById('agreeTerms');
   const agreePrivacy = document.getElementById('agreePrivacy');
-  const agreeMarketing = document.getElementById('agreeMarketing');
   const agreeError = document.getElementById('agreeError');
   const signupSubmit = document.getElementById('signupSubmit');
 
   const sampleBox = document.querySelector('.intro-sample');
   const sampleCard = document.getElementById('sampleCard');
 
-  const requiredAgreements = [agreeTerms, agreePrivacy];               // [필수] 동의
-  const allAgreements = [agreeTerms, agreePrivacy, agreeMarketing];    // 전체 동의가 함께 바꾸는 칸
+  const requiredAgreements = [agreeTerms, agreePrivacy];               // [필수] 동의 (전체 동의가 함께 바꾸는 칸)
 
 
   // ===== 3. 공용 도우미 =====
@@ -326,7 +324,7 @@
     rules.forEach(function (item) {
       const met = ok[item.dataset.rule];
       item.classList.toggle('is-ok', met);
-      item.querySelector('.rule-state').textContent = met ? ', 충족' : ', 미충족';
+      item.querySelector('.rule-state').textContent = met ? ', 충족.' : ', 미충족.'; // 끝의 마침표: 칸 설명으로 이어 읽을 때 '미충족 영문'처럼 붙어 들리지 않고 규칙마다 끊김
     });
   }
 
@@ -593,17 +591,17 @@
 
 
   // ===== 9. 회원가입 =====
-  // 전체 동의: 누르면 아래 세 칸을 모두 같게, 아래 칸을 바꾸면 세 칸이 다 켜졌는지에 맞춰 바뀜
+  // 전체 동의: 누르면 아래 두 칸(필수 동의)을 모두 같게, 아래 칸을 바꾸면 두 칸이 다 켜졌는지에 맞춰 바뀜
   agreeAll.addEventListener('change', function () {
-    allAgreements.forEach(function (box) {
+    requiredAgreements.forEach(function (box) {
       box.checked = agreeAll.checked;
     });
     if (agreeError.textContent) checkAgreements();                     // 오류가 나 있었으면 다시 검사해서 지움
   });
 
-  allAgreements.forEach(function (box) {
+  requiredAgreements.forEach(function (box) {
     box.addEventListener('change', function () {
-      agreeAll.checked = allAgreements.every(function (item) {
+      agreeAll.checked = requiredAgreements.every(function (item) {
         return item.checked;
       });
       if (agreeError.textContent) checkAgreements();
@@ -633,8 +631,7 @@
       email: valueOf(signupEmail),
       password: signupPassword.value,
       agreeTerms: agreeTerms.checked,
-      agreePrivacy: agreePrivacy.checked,
-      agreeMarketing: agreeMarketing.checked
+      agreePrivacy: agreePrivacy.checked
     }).then(function () {
       goToDashboard('#make');                                          // 가입하면 바로 로그인됨 → 첫 명함 만들기로
     }, function (error) {
