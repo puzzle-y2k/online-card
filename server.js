@@ -1,7 +1,7 @@
 // ===== 온라인 명함 서버 =====
 // 실행: node server.js   (Node.js 22 이상. 설치할 패키지는 없다 — Node에 들어 있는 기능만 씀)
 // 켜면 이 폴더의 페이지(index.html 등)와 API(/api/…)를 함께 보내 준다. 끌 때(Ctrl+C)는 데이터를 저장하고 꺼진다.
-// 설정은 환경 변수로 바꾼다: PORT=4000 node server.js  (자세한 내용은 SERVER.md)
+// 설정은 환경 변수로 바꾼다: PORT=4000 node server.js  (자세한 내용은 docs/SERVER.md)
 import http from 'node:http';
 import path from 'node:path';
 import { LIMITS, config } from './server/config.js';
@@ -129,10 +129,9 @@ server.listen(config.port, config.host, function () {
   console.log('  데이터 폴더: ' + config.dataDir);
   console.log('  공개 주소(PUBLIC_URL): ' + (config.publicUrl || '설정 안 함 — 이 컴퓨터의 주소로 접속하면 그 주소로 명함 주소를 만들어요'));
   if (!config.publicUrl && !isLoopbackHost(config.host)) {
-    console.log('  인터넷에 공개할 때는 PUBLIC_URL을 꼭 정해 주세요. (다른 주소로 들어온 요청의 canonical·sitemap은 localhost로 만들어요)');
+    console.log('  인터넷에 공개할 때는 PUBLIC_URL을 꼭 정해 주세요. (다른 주소로 들어온 요청의 공유 미리보기 주소는 localhost로 만들어요)');
   }
   if (config.trustProxy) console.log('  프록시 헤더(X-Forwarded-*)를 믿어요 (TRUST_PROXY=1).');
-  if (config.indexNow) console.log('  IndexNow 켜짐: 검색 노출 명함이 바뀌면 검색엔진에 알려요.');
   console.log('멈추려면 Ctrl+C를 누르세요.');
   startBackgroundJobs();
   if (process.send) process.send({ type: 'ready', port: port }); // 테스트가 자식 프로세스로 켰을 때 포트를 알려 줌

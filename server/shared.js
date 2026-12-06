@@ -1,5 +1,5 @@
-// ===== 화면 코드(template_script.js)를 서버에서 같이 쓰기 =====
-// 명함 제목·설명·JSON-LD를 만드는 함수(cardHeadline, cardSummary, buildJsonLd), 이메일 검사(isEmail),
+// ===== 화면 코드(js/template_script.js)를 서버에서 같이 쓰기 =====
+// 명함 제목·설명을 만드는 함수(cardHeadline, cardSummary), 이메일 검사(isEmail),
 // 올릴 수 있는 파일 형식(FILE_TYPES)은 브라우저용 template_script.js에 이미 있다.
 // 같은 코드를 서버에 또 쓰면 둘이 달라질 수 있어서, node:vm으로 그 파일을 그대로 실행해 함수를 꺼내 쓴다.
 // (template_script.js의 맨 바깥에는 상수·함수 선언만 있어서, 화면(document)이 없어도 실행된다)
@@ -8,7 +8,7 @@ import path from 'node:path';
 import vm from 'node:vm';
 import { ROOT } from './config.js';
 
-const FILE = path.join(ROOT, 'template_script.js');
+const FILE = path.join(ROOT, 'js', 'template_script.js');
 const CHECK_EVERY = 1000;   // 파일이 바뀌었는지 1초에 한 번만 확인 (고치면 서버를 다시 켜지 않아도 반영)
 
 let loaded = null;          // { mtimeMs: 파일 수정 시각, api: 꺼낸 함수들 }
@@ -22,7 +22,7 @@ function load() {
   const context = vm.createContext({ URL, TextEncoder, TextDecoder, btoa, atob, console }); // 브라우저에 있던 것 중 필요한 것만 넣어 줌
   vm.runInContext(fs.readFileSync(FILE, 'utf8'), context, { filename: 'template_script.js', timeout: 1000 });
   // const로 만든 값(FILE_TYPES 등)은 전역 객체에 붙지 않아서, 같은 vm 안에서 식을 한 번 더 실행해 꺼냄
-  const api = vm.runInContext('({ cardHeadline: cardHeadline, cardSummary: cardSummary, buildJsonLd: buildJsonLd, isEmail: isEmail, FILE_TYPES: FILE_TYPES })', context);
+  const api = vm.runInContext('({ cardHeadline: cardHeadline, cardSummary: cardSummary, isEmail: isEmail, FILE_TYPES: FILE_TYPES })', context);
   loaded = { mtimeMs: stat.mtimeMs, api: api };
   lastError = '';
   return api;
@@ -49,22 +49,16 @@ export function checkShared() {
   return shared() !== null;
 }
 
-// 검색 결과·탭 제목: '김하늘 | 브랜드 디자이너 · 하늘스튜디오'
+// 탭 제목·공유 미리보기 제목: '김하늘 | 브랜드 디자이너 · 하늘스튜디오'
 export function cardHeadline(data) {
   const api = shared();
   return api ? String(api.cardHeadline(data)) : String(data.name || '');
 }
 
-// 검색 결과 설명 문장
+// 공유 미리보기 설명 문장
 export function cardSummary(data) {
   const api = shared();
   return api ? String(api.cardSummary(data)) : String(data.name || '') + '의 온라인 명함이에요.';
-}
-
-// 검색엔진·AI가 읽는 구조화 데이터 (못 만들면 null)
-export function buildJsonLd(data) {
-  const api = shared();
-  return api ? api.buildJsonLd(data) : null;
 }
 
 // 이메일 모양 검사: 화면과 같은 규칙 (template_script.js를 못 읽은 경우에만 같은 모양의 규칙으로 대신 검사)

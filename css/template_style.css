@@ -17,7 +17,8 @@
   --c-on-accent: #FFFFFF;   /* 강조색 위의 글자 */
   --c-avatar: #E8F0FF;      /* 프로필 동그라미 배경 */
   --c-chip: #F2F4F6;        /* SNS 로고 동그라미 배경 */
-  --c-line: #E5E8EB;        /* 테두리 */
+  --c-line: #E5E8EB;        /* 구분선·장식 테두리 (글자나 채운 배경이 있는 곳에만) */
+  --c-line-strong: #8B95A1; /* 테두리만 있는 버튼의 테두리: 흰 배경 대비 3.04:1 (버튼 경계는 3:1 이상 필요) */
   --c-sample: #6B7684;      /* 만들기 미리보기의 예시 글자 (흰 배경 대비 4.62:1) */
 
   width: 320px;             /* 휴대폰 화면 너비 기준 */
@@ -26,6 +27,7 @@
   color: var(--c-text);
   text-align: center;       /* 가운데 정렬 */
   font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  line-height: 1.5;         /* 기본 줄 간격: 명함을 넣은 페이지의 줄 간격과 상관없이 늘 같은 모양 */
   word-break: keep-all;     /* 한글은 낱말 중간에서 줄을 바꾸지 않음 */
   overflow-wrap: break-word; /* 그래도 넘치는 긴 글자는 줄을 바꿈 */
 }
@@ -51,6 +53,7 @@
   color: var(--c-accent);
   font-size: 34px;
   font-weight: 800;
+  line-height: 1;                    /* 첫 글자 한 줄 높이를 글자 크기에 맞춰 정가운데에 */
 }
 
 .mcard-photo {                       /* 프로필 사진: 첫 글자를 덮음 (못 불러오면 img를 지워서 첫 글자가 보임) */
@@ -66,22 +69,28 @@
   margin: 14px 0 4px;
   font-size: 24px;
   font-weight: 800;                  /* 이름은 가장 굵게 */
+  line-height: 1.3;                  /* 큰 제목은 줄 간격을 좁게 (두 줄이 돼도 한 덩어리로 보이게) */
+  text-wrap: balance;                /* 긴 이름이 두 줄이 되면 두 줄 길이를 비슷하게 */
 }
 
 .mcard-role {
   margin: 0;
-  font-size: 14px;
+  font-size: 15px;                   /* 직함·회사: 명함에서 이름 다음으로 중요한 정보라 14px → 15px */
+  line-height: 1.5;                  /* 두 줄이 돼도 읽기 편한 줄 간격 */
   color: var(--c-sub);               /* 직함·회사는 흐린 글자 */
 }
 
 .mcard-intro {
-  margin: 10px 0 0;
-  font-size: 14px;
+  margin: 12px 0 0;                  /* 직함과 소개 사이 (4px 배수) */
+  font-size: 15px;                   /* 한 줄 소개는 본문이라 14px → 15px */
+  line-height: 1.6;                  /* 본문 줄 간격 */
+  text-wrap: pretty;                 /* 마지막 줄에 한 낱말만 남지 않게 */
 }
 
 .mcard-company {                     /* 기업 직원 명함의 회사 소개 줄 (직원 본인 소개와 구분되게 회사 아이콘) */
   margin: 8px 0 0;
-  font-size: 13px;
+  font-size: 14px;                   /* 보조 설명은 14px 이상 (13px → 14px) */
+  line-height: 1.5;                  /* 보조 설명 줄 간격 */
   color: var(--c-sub);
 }
 
@@ -106,7 +115,7 @@
 .mcard-actions {
   display: flex;                     /* 전화·문자·이메일 버튼을 가로로 */
   gap: 8px;
-  margin-top: 22px;
+  margin-top: 24px;                  /* 소개와 버튼 사이 (4px 배수) */
 }
 
 .mcard-action {
@@ -114,18 +123,21 @@
   display: flex;
   flex-direction: column;            /* 아이콘 위, 글자 아래 */
   align-items: center;
+  justify-content: center;           /* 템플릿마다 높이가 달라도 아이콘·글자를 가운데에 */
   gap: 6px;
-  padding: 12px 0;
-  border: 1px solid var(--c-line);
+  min-height: 48px;                  /* 손가락으로 누르기 좋은 높이 (44px 이상) */
+  padding: 12px 4px;                 /* 좌우 4px: 좁은 칸에서도 글자가 테두리에 붙지 않게 */
+  border: 1px solid var(--c-line-strong); /* 테두리만 있는 버튼이라 테두리를 3:1 이상으로 (기본: 흰 배경 3.04:1) */
   border-radius: 12px;
   color: inherit;                    /* 링크여도 명함 글자색 그대로 */
-  font-size: 13px;
+  font-size: 15px;                   /* 버튼 글자는 15px 이상 (13px → 15px) */
   font-weight: 600;
+  line-height: 1.3;                  /* 한 줄 버튼 글자 */
   text-decoration: none;             /* 링크 밑줄 없앰 */
 }
 
 .mcard-action i {
-  font-size: 16px;
+  font-size: 18px;                   /* 아이콘을 조금 크게 (16px → 18px) */
   color: var(--c-accent);            /* 아이콘은 강조색 */
 }
 
@@ -135,15 +147,17 @@
   justify-content: center;
   gap: 8px;
   width: 100%;                       /* 한 줄 가득 */
-  margin-top: 10px;
-  padding: 14px;
+  min-height: 48px;                  /* 휴대폰의 주 버튼은 48px 이상 */
+  margin-top: 12px;                  /* 위 버튼들과 사이 (4px 배수) */
+  padding: 12px 14px;
   border: none;                      /* button 기본 테두리 없앰 */
   border-radius: 12px;
   background-color: var(--c-accent); /* 가장 중요한 버튼이라 강조색으로 채움 */
   color: var(--c-on-accent);
   font-family: inherit;              /* button은 글꼴을 물려받지 않아서 지정 */
-  font-size: 15px;
+  font-size: 16px;                   /* 명함에서 가장 중요한 버튼이라 한 단계 크게 (15px → 16px) */
   font-weight: 700;
+  line-height: 1.3;                  /* 한 줄 버튼 글자 */
 }
 
 button.mcard-save {
@@ -154,7 +168,7 @@ button.mcard-save {
   display: flex;
   flex-wrap: wrap;                   /* 넘치면 다음 줄로 */
   justify-content: center;
-  gap: 10px;
+  gap: 12px;                         /* 로고 사이를 넓혀 옆 로고를 잘못 누르지 않게 (4px 배수) */
   margin: 20px 0 0;
   padding: 0;
   list-style: none;                  /* 목록 점 없앰 */
@@ -182,6 +196,11 @@ button.mcard-save {
 .mcard button:focus-visible {
   outline: 2px solid var(--c-accent);
   outline-offset: 2px;
+}
+
+.mcard .mcard-save:focus-visible {
+  outline-width: 3px;                /* 강조색으로 채운 버튼은 테두리도 같은 색이라 조금 굵게 */
+  outline-offset: 3px;               /* 버튼과 테두리 사이를 더 띄워 따로 보이게 */
 }
 
 /* ----- 2. 미니멀: 커버 없이 왼쪽 정렬, 검정 포인트와 가는 선 ----- */
@@ -224,6 +243,7 @@ button.mcard-save {
 .tpl-minimal .mcard-action {
   flex: none;                   /* 세로로 쌓을 때는 내용 높이만큼 */
   flex-direction: row;          /* 아이콘 옆에 글자 */
+  justify-content: flex-start;  /* 줄 목록이라 왼쪽부터 (공통 규칙의 가운데 정렬을 되돌림) */
   gap: 12px;
   padding: 14px 0;
   border: none;
@@ -262,6 +282,7 @@ button.mcard-save {
   --c-avatar: #2B3440;
   --c-chip: #2B3440;
   --c-line: #333D4B;
+  --c-line-strong: #6B7684; /* 테두리만 있는 버튼 (어두운 배경 대비 3.59:1) */
   padding-top: 40px;        /* 커버가 없으니 위 여백 */
 }
 
@@ -327,7 +348,9 @@ button.mcard-save {
   --c-accent: #5B3FE0;      /* 보랏빛 파랑 (아이콘, 흰 글자 대비 6.50:1) */
   --c-chip: #F3F0FF;        /* 연보라 (버튼·SNS 동그라미) */
   --c-line: #E9E4FB;
+  --c-line-strong: #8E83C9; /* 테두리만 있는 버튼 (포트폴리오 '보기', 흰 배경 대비 3.37:1) */
   --c-sample: #626D7A;      /* 예시 글자 (연보라 버튼 위에서도 대비 4.69:1) */
+  --c-avatar-sample: #CFD8FF; /* 만들기 미리보기의 예시 첫 글자: 그라데이션 동그라미 위 연보라 (3.50~4.62:1, 큰 글자 기준 3:1 이상) */
   padding-top: 16px;        /* 띠를 명함 안쪽에 띄우려고 위에도 여백 */
   text-align: left;         /* 왼쪽 정렬 */
 }
@@ -379,6 +402,7 @@ button.mcard-save {
   --c-avatar: transparent;  /* 동그라미는 채우지 않고 테두리만 */
   --c-chip: transparent;
   --c-line: #DDD5C5;        /* 종이색에 어울리는 베이지 선 */
+  --c-line-strong: #918777; /* 테두리만 있는 버튼 (포트폴리오 '보기', 종이색 대비 3.34:1) */
   --c-sample: #6B6358;      /* 예시 글자 (5.58:1) */
   padding: 44px 28px 36px;  /* 종이 명함처럼 넉넉한 여백 */
   outline: 1px solid var(--c-line); /* 안쪽에 가는 액자 테두리 */
@@ -417,7 +441,7 @@ button.mcard-save {
 }
 
 .tpl-classic .mcard-role {
-  font-size: 13px;
+  font-size: 14px;          /* 글자 사이를 띄운 만큼 한 단계 작게 (보조 글자 최소 14px) */
   letter-spacing: 0.04em;
 }
 
@@ -467,8 +491,10 @@ button.mcard-save {
   --c-on-accent: #0047B3;   /* 흰 저장 버튼 위의 파란 글자 */
   --c-avatar: #FFFFFF;
   --c-chip: #FFFFFF;        /* 흰 동그라미 위에서는 검정 SNS 로고를 그대로 씀 */
-  --c-line: rgba(255, 255, 255, 0.45); /* 반투명 흰 테두리 */
+  --c-line: rgba(255, 255, 255, 0.45); /* 반투명 흰 선 (장식) */
+  --c-line-strong: rgba(255, 255, 255, 0.6); /* 흰 테두리 버튼: 파란 바탕 위에서 #99B5E1, 대비 3.94:1 */
   --c-sample: #A9C4FF;      /* 예시 글자 (4.71:1) */
+  --c-avatar-sample: #5C86D6; /* 만들기 미리보기의 예시 첫 글자: 흰 네모 위 흐린 파랑 (3.60:1, 큰 글자 기준 3:1 이상) */
   position: relative;       /* 장식 동그라미 위치의 기준 */
   isolation: isolate;       /* 장식 동그라미를 글자 뒤로 보내려고 새 쌓임 맥락을 만듦 */
   overflow: hidden;         /* 동그라미가 명함 밖으로 나가지 않게 */
@@ -507,7 +533,7 @@ button.mcard-save {
 
 .tpl-bold .mcard-role,
 .tpl-bold .mcard-intro {
-  font-size: 15px;
+  font-size: 16px;          /* 큰 이름에 맞춰 직함·소개도 한 단계 크게 (15px → 16px) */
 }
 
 .tpl-bold .mcard-intro {
@@ -536,6 +562,7 @@ button.mcard-save {
   --c-accent: #0047B3;
   --c-chip: #F2F4F6;
   --c-line: #E5E8EB;
+  --c-line-strong: #8B95A1; /* 흰 상자 안 '보기' 버튼 테두리 (흰 배경 대비 3.04:1) */
   padding: 4px 14px;
   border-radius: 16px;
   background-color: #FFFFFF;
@@ -551,7 +578,9 @@ button.mcard-save {
   --c-avatar: #1E6E46;
   --c-chip: #FFFFFF;
   --c-line: #D5E3DA;
+  --c-line-strong: #7C8F83; /* 테두리만 있는 버튼 (흰 상자 안 포트폴리오 '보기', 흰 배경 대비 3.43:1) */
   --c-sample: #56625B;      /* 예시 글자 (연초록 버튼 위에서도 5.39:1) */
+  --c-avatar-sample: #B3CDBD; /* 만들기 미리보기의 예시 첫 글자: 초록 동그라미 위 흐린 초록 (3.67:1, 큰 글자 기준 3:1 이상) */
   display: grid;            /* 프로필 동그라미 | 이름·직함 두 칸 */
   grid-template-columns: 72px minmax(0, 1fr);
   column-gap: 16px;
@@ -645,12 +674,13 @@ button.mcard-save {
 
 .mcard-works-title {
   margin: 0;
-  font-size: 17px;
-  font-weight: 800;
+  font-size: 18px;                   /* 소제목: 이름(24px)보다 작고 본문(15px)보다 크게 (17px → 18px) */
+  font-weight: 700;                  /* 가장 굵은 800은 큰 제목(이름)에만 써서 위계가 보이게 */
+  line-height: 1.4;
 }
 
 .mcard-works-count {
-  font-size: 12px;
+  font-size: 13px;                   /* 개수 같은 작은 정보도 13px 이상 (12px → 13px) */
   color: var(--c-sub);
 }
 
@@ -658,6 +688,7 @@ button.mcard-save {
   margin: 0;
   padding: 0;
   list-style: none;                  /* 목록 점 없앰 */
+  container-type: inline-size;       /* 목록 폭을 아래 @container가 재서, 좁으면 버튼을 다음 줄로 내림 */
 }
 
 .mcard-work {
@@ -666,6 +697,19 @@ button.mcard-save {
   gap: 12px;
   padding: 12px 0;
   border-bottom: 1px solid var(--c-line); /* 항목 사이 가는 선 */
+}
+
+/* 목록이 좁을 때(만들기 화면의 320px 미리보기, 작은 휴대폰): 보기·받기 버튼을 제목 아래 줄로 내려 제목이 넓게 보이게 */
+@container (max-width: 339px) {
+  .mcard-work {
+    flex-wrap: wrap;                 /* 버튼 묶음이 다음 줄로 넘어갈 수 있게 */
+    row-gap: 10px;                   /* 제목 줄과 버튼 줄 사이 */
+  }
+
+  .mcard-work-buttons {
+    flex-basis: 100%;                /* 버튼 묶음이 한 줄을 다 차지 */
+    padding-left: 54px;              /* 배지(42px) + 사이(12px)만큼 들여서 제목과 왼쪽을 맞춤 */
+  }
 }
 
 .mcard-work:last-child {
@@ -681,8 +725,9 @@ button.mcard-save {
   height: 42px;
   border-radius: 10px;
   color: #FFFFFF;                    /* 아래 배경색들과 대비 4.5:1 이상 */
-  font-size: 11px;
-  font-weight: 800;
+  font-size: 12px;                   /* 장식 글자(화면 낭독기는 건너뜀, 종류는 아래 설명 줄에 글로 있음)지만 눈으로도 읽히게 (11px → 12px, 'HWP'도 42px 안에 한 줄) */
+  font-weight: 700;                  /* 굵게 (800은 큰 제목에만) */
+  line-height: 1;                    /* 배지 가운데에 정확히 */
 }
 
 .tone-pdf { background-color: #D92D20; }   /* 빨강 (흰 글자 대비 4.83:1) */
@@ -699,32 +744,40 @@ button.mcard-save {
 
 .mcard-work-name {
   margin: 0;
-  font-size: 14px;
+  font-size: 15px;                   /* 자료 제목 (14px → 15px) */
   font-weight: 700;
+  line-height: 1.4;                  /* 두 줄이 돼도 붙어 보이지 않게 */
   overflow-wrap: anywhere;           /* 긴 이름은 아무 데서나 줄바꿈 */
 }
 
 .mcard-work-meta {
   margin: 2px 0 0;
-  font-size: 12px;
+  font-size: 13px;                   /* 종류·크기 같은 작은 정보도 13px 이상 (12px → 13px) */
+  line-height: 1.4;
   color: var(--c-sub);
 }
 
 .mcard-work-buttons {
   display: flex;
   flex-shrink: 0;
-  gap: 4px;
+  gap: 8px;                          /* 보기·받기 사이를 띄워 잘못 누르지 않게 (4px → 8px) */
 }
 
 .mcard-work-btn {
-  padding: 6px 10px;
-  border: 1px solid var(--c-line);
-  border-radius: 8px;
+  display: inline-flex;              /* 글자를 버튼 가운데에 */
+  align-items: center;
+  justify-content: center;
+  min-width: 60px;                   /* '보기'·'받기' 두 글자 버튼도 누르기 좋은 너비 */
+  min-height: 44px;                  /* 손가락으로 누르기 좋은 높이 (44px 이상) */
+  padding: 0 14px;
+  border: 1px solid var(--c-line-strong); /* 테두리만 있는 버튼이라 템플릿 배경 대비 3:1 이상인 테두리 */
+  border-radius: 10px;
   background-color: transparent;
   color: var(--c-text);
   font-family: inherit;
-  font-size: 12px;
+  font-size: 15px;                   /* 버튼 글자는 15px 이상 (12px → 15px) */
   font-weight: 700;
+  line-height: 1.2;                  /* 한 줄 버튼 글자 */
   text-decoration: none;             /* 링크 밑줄 없앰 */
 }
 
@@ -746,6 +799,9 @@ button.mcard-work-btn {
   background-color: #FFFFFF;
   color: #191F28;
   font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  line-height: 1.5;                  /* 창 안 글자의 기본 줄 간격 (어느 페이지에서 열어도 같게) */
+  word-break: keep-all;              /* 한글은 낱말 중간에서 줄을 바꾸지 않음 */
+  overflow-wrap: break-word;         /* 그래도 넘치는 긴 글자는 줄을 바꿈 */
 }
 
 .file-dialog::backdrop {
@@ -756,7 +812,7 @@ button.mcard-work-btn {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 14px 14px 14px 24px;
+  padding: 12px 12px 12px 24px;      /* 닫기 버튼이 44px로 커진 만큼 위아래를 줄여 머리 높이는 그대로 */
   border-bottom: 1px solid #E5E8EB;
 }
 
@@ -764,7 +820,8 @@ button.mcard-work-btn {
   flex: 1;
   min-width: 0;
   margin: 0;
-  font-size: 17px;
+  font-size: 18px;                   /* 창 제목 (17px → 18px) */
+  line-height: 1.4;
   overflow-wrap: anywhere;
 }
 
@@ -773,14 +830,22 @@ button.mcard-work-btn {
 }
 
 .file-dialog-close {
-  width: 40px;
-  height: 40px;
+  display: flex;                     /* X 아이콘을 동그라미 정가운데에 */
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;                    /* 제목이 길어도 버튼이 찌그러지지 않게 */
+  width: 44px;                       /* 아이콘만 있는 버튼도 누름 영역 44×44px (40px → 44px) */
+  height: 44px;
   border: none;
   border-radius: 50%;
   background-color: #F2F4F6;
-  color: #4E5968;
+  color: #4E5968;                    /* 연회색 바탕 위 6.45:1 */
   font-size: 18px;
   cursor: pointer;
+}
+
+.file-dialog-close:hover {
+  background-color: #E5E8EB;         /* 마우스를 올리면 조금 진하게 */
 }
 
 .file-dialog-body {
@@ -796,9 +861,13 @@ button.mcard-work-btn {
 }
 
 .file-dialog-message {
-  margin: 24px 0;
-  color: #4E5968;
+  max-width: 40em;                   /* 넓은 창에서도 한 줄이 너무 길지 않게 */
+  margin: 24px auto;                 /* 가운데에 */
+  color: #4E5968;                    /* 흰 배경 7.11:1 */
+  font-size: 16px;                   /* 안내 문장은 본문 크기 */
+  line-height: 1.6;                  /* 본문 줄 간격 */
   text-align: center;
+  text-wrap: balance;                /* 두 줄이 되면 두 줄 길이를 비슷하게 */
 }
 
 .file-dialog-pdf {                   /* PDF: 새 탭에서 보기 안내 */
@@ -809,6 +878,8 @@ button.mcard-work-btn {
   padding: 16px 0;
   text-align: center;
   color: #4E5968;
+  font-size: 16px;                   /* 안내 문장은 본문 크기 */
+  line-height: 1.6;
 }
 
 .file-dialog-pdf p {
@@ -823,12 +894,22 @@ button.mcard-work-btn {
 }
 
 .file-dialog-open {
-  padding: 12px 20px;
+  display: inline-flex;              /* 높이를 정하고 글자를 가운데에 */
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;                  /* 손가락으로 누르기 좋은 높이 */
+  padding: 10px 20px;
   border-radius: 12px;
   background-color: #F2F4F6;
-  color: #4E5968;                    /* 대비 6.45:1 */
+  color: #191F28;                    /* 연회색 바탕 위 진한 글자 15.02:1 (버튼 글자는 또렷하게) */
+  font-size: 15px;                   /* 버튼 글자는 15px 이상 */
   font-weight: 700;
+  line-height: 1.3;
   text-decoration: none;
+}
+
+.file-dialog-open:hover {
+  background-color: #E5E8EB;         /* 마우스를 올리면 조금 진하게 */
 }
 
 .file-dialog-open:focus-visible {
@@ -845,13 +926,21 @@ button.mcard-work-btn {
 .file-dialog-download {
   display: inline-flex;
   align-items: center;
+  justify-content: center;           /* 휴대폰에서 버튼을 넓혀도 글자는 가운데에 */
   gap: 8px;
+  min-height: 48px;                  /* 이 창의 주 버튼이라 48px 이상 */
   padding: 12px 20px;
   border-radius: 12px;
   background-color: #0064FF;
-  color: #FFFFFF;
+  color: #FFFFFF;                    /* 파란 바탕 위 흰 글자 4.92:1 */
+  font-size: 16px;
   font-weight: 700;
+  line-height: 1.3;
   text-decoration: none;
+}
+
+.file-dialog-download:hover {
+  background-color: #0050CC;         /* 마우스를 올리면 조금 진하게 (흰 글자 6.81:1) */
 }
 
 .file-dialog-close:focus-visible,

@@ -1,9 +1,9 @@
-// 계정 설정: 마케팅 수신 동의 바꾸기(PATCH /api/account)와 이메일 바꾸기(POST /api/account/email) 테스트
+// 계정 설정: 이름 바꾸기(PATCH /api/account)와 이메일 바꾸기(POST /api/account/email) 테스트
 import { describe, test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { PEOPLE, makeClient, signedUpClient, startServer } from './helpers.js';
 
-describe('마케팅 수신 동의', function () {
+describe('이름 바꾸기', function () {
   let server;
   before(async function () {
     server = await startServer();
@@ -12,62 +12,35 @@ describe('마케팅 수신 동의', function () {
     await server.stop();
   });
 
-  test('가입할 때 agreeMarketing을 안 보내면 false, true로 보내면 true', async function () {
+  test('회원 정보에는 소식 받기(마케팅) 동의가 없다', async function () {
     const plain = makeClient(server.base);
-    const res = await plain.post('/api/auth/signup', { name: '박바다', email: 'bada@example.com', password: 'sea12345', agreeTerms: true, agreePrivacy: true });
+    const res = await plain.post('/api/auth/signup', { name: '박바다', email: 'bada@example.com', password: 'sea12345', agreeTerms: true, agreePrivacy: true, agreeMarketing: true });
     assert.equal(res.status, 201);
-    assert.equal(res.data.user.marketing, false);
-    const yes = makeClient(server.base);
-    const res2 = await yes.post('/api/auth/signup', { name: '이서준', email: 'seojun@example.com', password: 'joon12345', agreeTerms: true, agreePrivacy: true, agreeMarketing: true });
-    assert.equal(res2.data.user.marketing, true);
-    assert.equal((await yes.get('/api/auth/me')).data.user.marketing, true);
-    const login = await makeClient(server.base).post('/api/auth/login', { email: 'seojun@example.com', password: 'joon12345' });
-    assert.equal(login.data.user.marketing, true);
+    assert.equal(res.data.user.marketing, undefined);                    // 예전 화면이 보내도 받지 않음
+    const agreements = (await plain.get('/api/account/export')).data.user.agreements;
+    assert.deepEqual(Object.keys(agreements).sort(), ['privacy', 'terms']);
   });
 
-  test('PATCH /api/account { marketing }: 바꾼 시각과 기록을 agreements에 남긴다', async function () {
-    const client = await signedUpClient(server.base, PEOPLE.haneul);   // agreeMarketing: false로 가입
-    const signupAgreements = (await client.get('/api/account/export')).data.user.agreements;
-    assert.equal(signupAgreements.marketing, null);
-    assert.equal(typeof signupAgreements.marketingChangedAt, 'string');
-    assert.deepEqual(signupAgreements.marketingHistory.map(function (item) {
-      return item.on;
-    }), [false]);
-
-    const on = await client.patch('/api/account', { marketing: true });
-    assert.equal(on.status, 200);
-    assert.equal(on.data.user.marketing, true);
-    assert.equal(on.data.user.name, '김하늘');                          // 보내지 않은 칸은 그대로
-    const afterOn = (await client.get('/api/account/export')).data.user.agreements;
-    assert.equal(typeof afterOn.marketing, 'string');                    // 동의한 시각
-    assert.ok(afterOn.marketingChangedAt >= signupAgreements.marketingChangedAt);
-    assert.deepEqual(afterOn.marketingHistory.map(function (item) {
-      return item.on;
-    }), [false, true]);
-    assert.equal(afterOn.terms, signupAgreements.terms);                 // 필수 동의 기록은 그대로
-
-    await client.patch('/api/account', { marketing: true });             // 같은 값: 기록이 늘지 않음
-    assert.equal((await client.get('/api/account/export')).data.user.agreements.marketingHistory.length, 2);
-
-    const both = await client.patch('/api/account', { name: '김하늘 새이름', marketing: false });
-    assert.equal(both.data.user.name, '김하늘 새이름');
-    assert.equal(both.data.user.marketing, false);
-    const afterOff = (await client.get('/api/account/export')).data.user.agreements;
-    assert.equal(afterOff.marketing, null);
-    assert.equal(afterOff.marketingHistory.length, 3);
+  test('PATCH /api/account { name }: 이름만 바꾸고 동의 기록은 그대로', async function () {
+    const client = await signedUpClient(server.base, PEOPLE.haneul);
+    const before = (await client.get('/api/account/export')).data.user.agreements;
+    const res = await client.patch('/api/account', { name: '  김하늘 새이름 ' });
+    assert.equal(res.status, 200);
+    assert.equal(res.data.user.name, '김하늘 새이름');                    // 앞뒤 빈칸은 뗌
+    assert.equal((await client.get('/api/auth/me')).data.user.name, '김하늘 새이름');
+    assert.deepEqual((await client.get('/api/account/export')).data.user.agreements, before);
   });
 
-  test('입력 검사: 바꿀 칸이 없거나 marketing이 true/false가 아니면 400 (아무것도 바꾸지 않음)', async function () {
+  test('입력 검사: 이름이 없거나 비어 있으면 400 (아무것도 바꾸지 않음), 로그인 안 했으면 401', async function () {
     const client = makeClient(server.base);
     await client.post('/api/auth/login', { email: 'haneul@example.com', password: PEOPLE.haneul.password });
     const empty = await client.patch('/api/account', {});
     assert.equal(empty.status, 400);
     assert.equal(empty.data.error.code, 'INVALID_INPUT');
-    const wrongType = await client.patch('/api/account', { name: '바뀌면 안 됨', marketing: 'yes' });
-    assert.equal(wrongType.status, 400);
-    assert.equal(wrongType.data.error.field, 'marketing');
+    const blank = await client.patch('/api/account', { name: '   ' });
+    assert.equal(blank.status, 400);
     assert.equal((await client.get('/api/auth/me')).data.user.name, '김하늘 새이름');
-    assert.equal((await makeClient(server.base).patch('/api/account', { marketing: true })).status, 401);
+    assert.equal((await makeClient(server.base).patch('/api/account', { name: '누구' })).status, 401);
   });
 });
 

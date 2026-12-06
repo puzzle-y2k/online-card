@@ -42,7 +42,7 @@ describe('기업 일괄 등록', function () {
     const data = scriptJson(page.text, 'id="cardData"');
     assert.equal(data.kind, 'employee');
     assert.deepEqual(data.card, people[0].public);
-    assert.ok((await makeClient(server.base).get('/sitemap.xml')).text.includes('/c/' + first[0].slug));
+    assert.match(page.text, /<meta name="robots" content="noindex">/);  // 직원 명함도 검색엔진에는 올리지 않음
     const company = await admin.get('/api/company');
     assert.deepEqual(company.data.company, COMPANY);                 // 화면이 보낸 회사 정보 그대로
     assert.equal(company.data.cards.length, 3);
@@ -79,7 +79,6 @@ describe('기업 일괄 등록', function () {
     assert.equal(api.status, 410);
     assert.equal(api.data.status, 'inactive');
     assert.equal(api.data.company, '하늘상사');
-    assert.ok(!(await makeClient(server.base).get('/sitemap.xml')).text.includes('/c/' + first[1].slug));
   });
 
   test('빠졌던 사람이 다시 들어오면 같은 주소로 다시 활성', async function () {

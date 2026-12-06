@@ -11,7 +11,7 @@
     <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
     <link rel="manifest" href="/assets/site.webmanifest">
     <meta name="theme-color" content="#FFFFFF">
-    <link rel="stylesheet" href="/notfound_style.css">
+    <link rel="stylesheet" href="/css/notfound_style.css">
 </head>
 <body>
     <!-- 키보드 사용자가 머리글을 건너뛰고 바로 안내 제목으로 가는 링크 -->
@@ -43,8 +43,8 @@
             <h2>이런 경우일 수 있어요</h2>
             <ul>
                 <li>주소를 직접 입력했다면 글자가 틀리지 않았는지 확인해 주세요.</li>
-                <li>메신저에서 받은 링크라면 주소 끝부분까지 모두 복사됐는지 확인해 주세요.</li>
-                <li>명함 링크라면 보낸 사람에게 새 주소를 물어봐 주세요.</li>
+                <li>메신저에서 받은 주소라면 끝부분까지 모두 복사됐는지 확인해 주세요.</li>
+                <li>명함 주소라면 보낸 사람에게 새 주소를 물어봐 주세요.</li>
             </ul>
         </div>
 
@@ -56,7 +56,8 @@
 
     <!-- 바닥글: 로그인 화면과 같은 모양 (개인정보 처리방침은 굵게 강조) -->
     <footer class="site-footer">
-        <ul class="footer-links">
+        <!-- role="list": 목록 점을 없애면(list-style: none) 사파리 화면 낭독기가 목록으로 읽지 않아서 적어 둠 -->
+        <ul class="footer-links" role="list">
             <li><a href="/policy.html#terms">이용약관</a></li>
             <li><a href="/policy.html#privacy"><strong>개인정보 처리방침</strong></a></li>
         </ul>

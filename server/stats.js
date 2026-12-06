@@ -3,7 +3,7 @@
 // 누가 봤는지(IP·브라우저 정보·어디서 왔는지)는 저장하지 않는다. 같은 사람의 반복을 거르는 데만 메모리에서 잠깐 쓴다.
 // 세지 않는 것: 명함 주인 자신, 검색엔진 로봇·미리보기 봇, 같은 사람이 30분 안에 같은 일을 다시 한 것,
 // 한 IP가 명함 하나에 하루 동안 항목마다 LIMITS.statsPerIpPerDay번(20번)을 넘게 더하려는 것 (브라우저 정보를 바꿔 가며 부풀리기 막기).
-// 들어온 길(QR·검색·AI)은 방문자의 브라우저가 알려 주는 값(?src=, 이전 페이지)이라 꾸밀 수 있다 → 통계는 '대략적인 숫자'다.
+// 들어온 길(QR인지 링크인지)은 방문자의 브라우저가 알려 주는 값(?src=qr)이라 꾸밀 수 있다 → 통계는 '대략적인 숫자'다.
 import crypto from 'node:crypto';
 import { LIMITS, config } from './config.js';
 import { changed, getRow, putRow } from './db.js';
@@ -13,20 +13,10 @@ import { cardsOf, resolveSlug } from './cards.js';
 import { createLimiter } from './ratelimit.js';
 import { addDays, seoulDate, sha256 } from './util.js';
 
-// 통계 항목 (card_script.js의 STAT_KEYS와 같음): 조회수, 들어온 길 4가지, 버튼 6가지
-export const STAT_KEYS = ['views', 'qr', 'link', 'search', 'ai', 'saves', 'call', 'sms', 'email', 'sns', 'works'];
+// 통계 항목 (card_script.js의 STAT_KEYS와 같음): 조회수, 들어온 길 2가지(QR·링크), 버튼 6가지
+export const STAT_KEYS = ['views', 'qr', 'link', 'saves', 'call', 'sms', 'email', 'sns', 'works'];
 const EVENT_TYPES = ['view', 'saves', 'call', 'sms', 'email', 'sns', 'works'];         // 페이지가 보낼 수 있는 일
 const BOT_PATTERN = /bot|crawl|spider|slurp|facebookexternalhit|kakaotalk-scrap|HeadlessChrome|preview/i; // 사람이 아닌 방문
-const AI_HOSTS = ['chatgpt.com', 'chat.openai.com', 'perplexity.ai', 'claude.ai', 'gemini.google.com', 'copilot.microsoft.com'];
-const AI_WORDS = ['chatgpt', 'openai', 'perplexity', 'claude', 'gemini', 'copilot'];  // ?src=chatgpt 처럼 이름만 온 경우
-const SEARCH_HOSTS = [                                                                 // 검색엔진 주소 (google.co.kr, search.naver.com 등)
-  /(^|\.)google(\.[a-z]{2,3}){1,2}$/,
-  /(^|\.)bing\.com$/,
-  /(^|\.)naver\.com$/,
-  /(^|\.)daum\.net$/,
-  /(^|\.)duckduckgo\.com$/,
-  /(^|\.)yahoo(\.[a-z]{2,3}){1,2}$/
-];
 const REPEAT_MS = 30 * 60 * 1000;                 // 같은 사람의 같은 일은 30분에 한 번만 셈
 
 const MAX_MEMORY_KEYS = 200000;                    // 아래 두 기록의 최대 개수 (넘으면 새 기록은 세지 않음: 메모리 지키기)
@@ -35,37 +25,9 @@ const recent = new Map();                          // '방문자|명함|일' →
 const ipDaily = new Map();                         // 해시('IP|명함|항목') → 오늘 더한 횟수 (메모리에만, 날이 바뀌면 비움)
 let salt = { day: '', value: '' };                 // 방문자 구분용 무작위 값: 날마다 새로 만들어서 날이 바뀌면 같은 사람도 알아볼 수 없음
 
-// 도메인이 같거나 그 하위 도메인인지 (www.claude.ai → claude.ai 인정)
-function hostMatches(host, domain) {
-  return host === domain || host.endsWith('.' + domain);
-}
-
-// 주소나 낱말에서 도메인만: 'https://www.google.com/search?q=…' → 'www.google.com', 'chatgpt.com' → 'chatgpt.com'
-function hostOf(text) {
-  const value = String(text || '').trim().toLowerCase();
-  if (!value) return '';
-  try {
-    return new URL(/^[a-z][a-z0-9+.-]*:\/\//.test(value) ? value : 'https://' + value).hostname;
-  } catch (error) {
-    return '';
-  }
-}
-
-// 조회가 어디서 왔는지 4가지로 나눔: qr · ai · search · link
-//   src: 주소의 ?src= 값(QR은 'qr', AI 서비스가 붙이는 utm_source 등), ref: 이 페이지로 오기 전 페이지 주소
-export function classifyView(src, ref) {
-  const source = String(src || '').trim().toLowerCase();
-  if (source === 'qr') return 'qr';
-  const srcHost = hostOf(source);
-  const refHost = hostOf(ref);
-  const fromAi = AI_HOSTS.some(function (domain) {
-    return hostMatches(srcHost, domain) || hostMatches(refHost, domain);
-  }) || (srcHost !== '' && AI_WORDS.includes(srcHost.split('.')[0]));
-  if (fromAi) return 'ai';                         // (gemini.google.com이 google 검색으로 잡히지 않게 AI를 먼저 봄)
-  if (SEARCH_HOSTS.some(function (pattern) {
-    return pattern.test(refHost);
-  })) return 'search';
-  return 'link';
+// 조회가 어디서 왔는지: QR로 열면 주소에 ?src=qr이 붙어 있음 → 'qr', 그 밖(주소 복사·공유 등)은 모두 'link'
+export function classifyView(src) {
+  return String(src || '').trim().toLowerCase() === 'qr' ? 'qr' : 'link';
 }
 
 // 사람이 아닌 방문(검색엔진 로봇, 카카오톡·페이스북 미리보기 봇 등)인지
@@ -129,7 +91,7 @@ function recordEvent(req, slug, body) {
   if (recent.size >= MAX_MEMORY_KEYS || (!ipDaily.has(ipKey) && ipDaily.size >= MAX_MEMORY_KEYS)) return; // 기록이 꽉 참
   recent.set(key, now + REPEAT_MS);
   ipDaily.set(ipKey, ipCount + 1);
-  const keys = body.type === 'view' ? ['views', classifyView(body.src, body.ref)] : [body.type]; // 조회는 '조회수'와 '들어온 길'을 함께
+  const keys = body.type === 'view' ? ['views', classifyView(body.src)] : [body.type]; // 조회는 '조회수'와 '들어온 길'을 함께
   addCounts(record.id, seoulDate(now), keys);
 }
 
@@ -149,7 +111,7 @@ export function statsBetween(cardId, from, to) {
 }
 
 // ----- API -----
-// POST /api/public/cards/:slug/events { type, src, ref } → 언제나 204 (셌는지는 알려 주지 않음)
+// POST /api/public/cards/:slug/events { type, src } → 언제나 204 (셌는지는 알려 주지 않음)
 export async function postEvent(req, res, params) {
   let body = null;
   let slow = false;

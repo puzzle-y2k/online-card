@@ -1,6 +1,6 @@
 // ===== 서버 설정 =====
 // 환경 변수를 한곳에서 읽어 두고, 다른 파일은 여기서 가져다 쓴다.
-//   PORT(기본 3000) · HOST(기본 0.0.0.0) · DATA_DIR(기본 ./data) · PUBLIC_URL · TRUST_PROXY · INDEXNOW_KEY
+//   PORT(기본 3000) · HOST(기본 0.0.0.0) · DATA_DIR(기본 ./data) · PUBLIC_URL · TRUST_PROXY
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -68,27 +68,13 @@ function readPublicUrl(text) {
   return '';
 }
 
-// 진짜 인터넷 주소인지: https이고 localhost·내부 주소가 아니어야 함 (IndexNow는 이때만 켬)
-function isRealHttps(origin) {
-  if (!origin.startsWith('https://')) return false;
-  const host = new URL(origin).hostname;
-  return !(host === 'localhost' || host.endsWith('.localhost') || host === '127.0.0.1' || host === '[::1]' || host.endsWith('.local'));
-}
-
 const env = process.env;
 const publicUrl = readPublicUrl(env.PUBLIC_URL);
-const indexNowKey = /^[A-Za-z0-9-]{8,128}$/.test(env.INDEXNOW_KEY || '') ? env.INDEXNOW_KEY : ''; // IndexNow 키 규칙: 영문·숫자·- 8~128자
-if (env.INDEXNOW_KEY && !indexNowKey) console.warn('[설정] INDEXNOW_KEY는 영문·숫자·하이픈 8~128자여야 해요. IndexNow를 끈 채로 시작해요.');
 
 export const config = {
   port: readPort(env.PORT, 3000),                                            // 서버가 기다리는 포트
   host: env.HOST || '0.0.0.0',                                               // 0.0.0.0 = 같은 와이파이의 휴대폰에서도 접속 가능
   dataDir: env.DATA_DIR ? path.resolve(env.DATA_DIR) : path.join(ROOT, 'data'), // db.json과 올린 파일을 두는 폴더
-  publicUrl: publicUrl,                                                      // 명함 주소·QR·sitemap에 쓰는 공개 주소 (없으면 접속한 주소)
-  trustProxy: env.TRUST_PROXY === '1' || env.TRUST_PROXY === 'true',          // 앞에 프록시(Nginx 등)가 있으면 X-Forwarded-* 헤더를 믿음
-  indexNowKey: indexNowKey,
-  indexNow: Boolean(indexNowKey) && isRealHttps(publicUrl),                  // 키와 진짜 https 공개 주소가 모두 있어야 켜짐
-  indexNowEndpoint: env.INDEXNOW_ENDPOINT || 'https://api.indexnow.org/indexnow' // 테스트에서는 내 컴퓨터의 가짜 주소로 바꿔 씀
+  publicUrl: publicUrl,                                                      // 명함 주소·QR·공유 미리보기에 쓰는 공개 주소 (없으면 접속한 주소)
+  trustProxy: env.TRUST_PROXY === '1' || env.TRUST_PROXY === 'true'           // 앞에 프록시(Nginx 등)가 있으면 X-Forwarded-* 헤더를 믿음
 };
-
-if (indexNowKey && !config.indexNow) console.warn('[설정] IndexNow는 PUBLIC_URL이 https 공개 주소일 때만 켜져요.');

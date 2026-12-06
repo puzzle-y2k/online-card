@@ -1,7 +1,7 @@
 // ===== 공개 명함 페이지 (view.html) =====
 // 명함을 받은 사람이 QR을 찍거나 주소를 눌러 여는 페이지다. 명함 정보를 얻는 길은 두 가지다.
 //   1. 서버 모드 /c/k3x9a2q : 서버가 <script type="application/json" id="cardData">에 명함 정보를 넣어 보낸다.
-//      제목·설명·공유 미리보기(OG)·검색용 정보(JSON-LD)도 서버가 미리 넣어 두므로 여기서는 다시 넣지 않는다.
+//      제목·설명·공유 미리보기(OG)도 서버가 미리 넣어 두므로 여기서는 다시 넣지 않는다.
 //      명함이 열린 것과 버튼을 누른 것은 API.track으로 통계에 보낸다 (무슨 일이 있었는지만, 누가 했는지는 보내지 않음).
 //   2. 주소 모드 view.html#<명함 정보> : 옛 주소와 데모 모드. 주소의 # 뒤를 decodeCard로 풀어서 그리고, 통계는 보내지 않는다.
 // 불러오는 순서: api_script.js → template_script.js(renderCard 등) → 이 파일 → QR 라이브러리
@@ -144,8 +144,7 @@
   function showCard() {
     const data = page.card;
     try {
-      // 실제로 눌리는 링크로 그림 (template_script.js). footer는 끔: '검색 노출 켜짐/꺼짐'은 명함 주인만 알면 되는 설정이라서
-      renderCard(cardBox, data, { links: true, footer: false });
+      renderCard(cardBox, data, { links: true });           // 실제로 눌리는 링크로 그림 (template_script.js)
     } catch (error) {
       showState(serverPage ? 'missing' : 'broken');         // 그릴 수 없는 정보 (주소를 누가 꾸민 경우 등)
       return;
@@ -158,7 +157,7 @@
     if (serverPage) {
       footerNote.hidden = false;                            // 열람 통계 안내: 통계를 세는 /c/ 페이지에서만
     } else {
-      addHeadTags(data);                                    // 주소 모드: 검색·공유용 정보를 여기서 넣음 (서버 모드는 서버가 이미 넣음)
+      addHeadTags(data);                                    // 주소 모드: 탭 제목·공유용 정보를 여기서 넣음 (서버 모드는 서버가 이미 넣음)
     }
 
     cardBox.addEventListener('click', onCardClick);         // 명함 안의 버튼은 이벤트 위임으로 한 번에 처리
@@ -202,7 +201,7 @@
     meta.setAttribute('content', content);
   }
 
-  // 주소 모드에서만: 탭 제목·검색 설명·공유 미리보기·구조화 데이터를 명함 정보로 넣음 (화면에 보이는 정보로만 만듦)
+  // 주소 모드에서만: 탭 제목·설명·공유 미리보기를 명함 정보로 넣음 (화면에 보이는 정보로만 만듦)
   function addHeadTags(data) {
     const headline = cardHeadline(data);                    // '김하늘 | 브랜드 디자이너 · 하늘스튜디오'
     const summary = cardSummary(data);
@@ -211,13 +210,6 @@
     setMeta('property', 'og:title', headline);
     setMeta('property', 'og:description', summary);
     setMeta('property', 'og:type', 'profile');
-
-    const jsonLd = document.createElement('script');        // 검색엔진과 AI가 이름·직함·회사·SNS를 정확히 읽게 함
-    jsonLd.type = 'application/ld+json';                    // 실행되는 코드가 아니라 데이터 칸이라 보안 정책(CSP)에 걸리지 않음
-    jsonLd.textContent = JSON.stringify(buildJsonLd(data));
-    document.head.appendChild(jsonLd);
-
-    if (data.searchable === false) setMeta('name', 'robots', 'noindex'); // 검색 노출을 끈 명함은 '수집하지 마세요'
   }
 
   // 명함을 열 수 없을 때의 안내 글자
@@ -270,7 +262,7 @@
     // 먼저 할 일 (상황마다 하나): 주소 고쳐 다시 열기 · 회사 찾아보기 · 다시 불러오기
     addressForm.hidden = !text.form;
     if (text.form) {
-      addressForm.querySelector('.state-label').textContent = text.form.label;
+      addressForm.querySelector('.state-label-text').textContent = text.form.label; // 칸 이름만 바꿈 (옆의 필수 표시 * 는 그대로)
       addressForm.querySelector('.state-submit').textContent = text.form.button;
       addressInput.value = text.form.value();
       addressInput.placeholder = text.form.placeholder;
@@ -334,7 +326,7 @@
 
   // ===== 3. 통계 보내기 (서버 모드만) =====
   const query = new URLSearchParams(location.search);
-  const visitSource = query.get('src') || query.get('utm_source') || ''; // 어디서 왔는지 표시 (QR은 'qr', AI 서비스는 utm_source)
+  const visitSource = query.get('src') || '';                  // 어디서 왔는지 표시 (QR로 열면 'qr')
 
   // 통계 한 건 보내기: 주소 모드·데모 모드에서는 아무것도 보내지 않음
   function track(type, extra) {
@@ -346,7 +338,7 @@
   function sendView() {
     if (!serverPage) return;
     function send() {
-      track('view', { src: visitSource, ref: document.referrer }); // 서버가 QR·링크·검색·AI 가운데 하나로 나눔
+      track('view', { src: visitSource });                  // 서버가 QR·링크 가운데 하나로 나눔
       cleanAddress();
     }
     if (document.prerendering) {
@@ -537,11 +529,11 @@
 
 
   // ===== 6. 공유하기와 주소 복사 =====
-  // 이 명함을 나눌 주소: 서버 모드는 바뀌지 않는 /c/주소 (서버가 넣어 준 canonical), 주소 모드는 지금 주소 그대로
+  // 이 명함을 나눌 주소: 서버 모드는 바뀌지 않는 /c/주소 (서버가 넣어 준 공유 미리보기 주소 og:url), 주소 모드는 지금 주소 그대로
   function shareUrl() {
     if (serverPage) {
-      const canonical = document.querySelector('link[rel="canonical"]');
-      if (canonical && canonical.href) return canonical.href;
+      const ogUrl = document.querySelector('meta[property="og:url"]'); // 서버가 PUBLIC_URL 기준으로 넣어 준 /c/주소
+      if (ogUrl && ogUrl.content) return ogUrl.content;
       return location.origin + '/c/' + encodeURIComponent(page.slug);
     }
     return location.href;

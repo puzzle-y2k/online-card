@@ -3,7 +3,7 @@ import { describe, test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { PEOPLE, makeClient, signedUpClient, startServer } from './helpers.js';
+import { PEOPLE, makeClient, sampleCard, saveCard, signedUpClient, startServer } from './helpers.js';
 
 describe('가입·로그인·세션', function () {
   let server;
@@ -17,11 +17,10 @@ describe('가입·로그인·세션', function () {
   test('가입하면 201, 회원 정보와 30일 로그인 쿠키를 준다', async function () {
     const client = makeClient(server.base);
     const res = await client.post('/api/auth/signup', {
-      name: ' 김하늘 ', email: 'Haneul@Example.com', password: 'sky12345', agreeTerms: true, agreePrivacy: true, agreeMarketing: true
+      name: ' 김하늘 ', email: 'Haneul@Example.com', password: 'sky12345', agreeTerms: true, agreePrivacy: true
     });
     assert.equal(res.status, 201);
-    assert.deepEqual(Object.keys(res.data.user).sort(), ['createdAt', 'email', 'id', 'marketing', 'name']);
-    assert.equal(res.data.user.marketing, true);                  // agreeMarketing: true로 가입
+    assert.deepEqual(Object.keys(res.data.user).sort(), ['createdAt', 'email', 'id', 'name']);
     assert.equal(res.data.user.name, '김하늘');
     assert.equal(res.data.user.email, 'haneul@example.com');   // 소문자로 저장
     assert.ok(!res.text.includes('sky12345'));
@@ -296,8 +295,10 @@ describe('가입 횟수 제한과 프록시 뒤 설정 (TRUST_PROXY=1)', functio
     const client = makeClient(server.base, { headers: headers });
     const ok = await client.post('/api/auth/login', { email: 'seojun@example.com', password: 'joon12345' }, { headers: { Origin: 'https://card.example.com' } });
     assert.equal(ok.status, 200);
-    const robots = await client.get('/robots.txt');
-    assert.match(robots.text, /Sitemap: https:\/\/card\.example\.com\/sitemap\.xml/);
+    const card = sampleCard({ name: '이서준' });
+    const slug = (await saveCard(client, card)).data.card.slug;
+    const page = await client.get('/c/' + slug);
+    assert.ok(page.text.includes('<meta property="og:url" content="https://card.example.com/c/' + slug + '">'));
   });
 });
 

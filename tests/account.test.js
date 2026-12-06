@@ -47,7 +47,7 @@ describe('내 정보 내려받기와 탈퇴', function () {
     const data = res.data;
     assert.equal(data.user.email, 'haneul@example.com');
     assert.equal(typeof data.user.agreements.terms, 'string');
-    assert.equal(data.user.agreements.marketing, null);
+    assert.equal(data.user.agreements.marketing, undefined);          // 소식 받기 동의는 받지 않음
     assert.equal(data.cards.length, 1);
     assert.equal(data.cards[0].card.id, card.id);
     assert.equal(data.cards[0].card.slug, 'haneul-kim');

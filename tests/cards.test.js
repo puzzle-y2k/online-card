@@ -22,7 +22,7 @@ describe('명함 저장과 목록', function () {
     assert.equal(first.status, 201);
     assert.match(first.data.card.slug, /^[a-z0-9]{7}$/);
     assert.equal(first.data.card.name, '김하늘');
-    assert.deepEqual(first.data.card.consents, card.consents);    // 화면의 명함 객체를 그대로 보관
+    assert.equal(first.data.card.publishedAt, card.publishedAt);  // 화면의 명함 객체를 그대로 보관
     const slug = first.data.card.slug;
 
     const edited = Object.assign({}, card, { title: '아트 디렉터', slug: 'changed' });

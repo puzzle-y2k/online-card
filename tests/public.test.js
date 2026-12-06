@@ -1,9 +1,9 @@
-// 공개 명함 페이지(/c/:slug) 서버 렌더링, 공개 API, robots.txt, sitemap.xml 테스트
+// 공개 명함 페이지(/c/:slug) 서버 렌더링, 공개 API 테스트 (검색엔진에는 올리지 않음: 늘 noindex)
 import { describe, test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { PEOPLE, ROOT, makeClient, publicOf, rawRequest, sampleCard, saveCard, scriptJson, seoulToday, signedUpClient, startServer, templateFunctions } from './helpers.js';
+import { PEOPLE, ROOT, makeClient, publicOf, rawRequest, sampleCard, saveCard, scriptJson, signedUpClient, startServer, templateFunctions } from './helpers.js';
 
 // <meta name|property="키" content="값">의 값 (HTML 글자 그대로)
 function metaContent(html, key) {
@@ -33,7 +33,7 @@ describe('공개 명함 페이지 /c/:slug', function () {
     await server.stop();
   });
 
-  test('제목·설명·OG·canonical·JSON-LD·cardData를 view.html에 넣어 보낸다', async function () {
+  test('제목·설명·OG·cardData를 view.html에 넣어 보내고, 검색엔진에는 올리지 않는다', async function () {
     const res = await makeClient(server.base).get('/c/' + slug);
     assert.equal(res.status, 200);
     assert.match(res.headers.get('content-type'), /^text\/html; charset=utf-8/);
@@ -55,24 +55,17 @@ describe('공개 명함 페이지 /c/:slug', function () {
     assert.equal(metaContent(html, 'og:url'), server.base + '/c/' + slug);
     assert.equal(metaContent(html, 'og:site_name'), '온라인 명함');
     assert.equal(metaContent(html, 'twitter:card'), 'summary_large_image');
-    assert.match(html, new RegExp('<link rel="canonical" href="' + server.base.replace(/[.:]/g, '\\$&') + '/c/' + slug + '">'));
     const ogImage = fs.existsSync(path.join(ROOT, 'assets', 'og-image.png'));
     assert.equal(metaContent(html, 'og:image'), ogImage ? server.base + '/assets/og-image.png' : null);
-    assert.equal(metaContent(html, 'robots'), null);               // 검색 노출을 켠 명함
-    assert.equal(res.headers.get('x-robots-tag'), null);
-
-    const jsonLd = scriptJson(html, 'type="application/ld+json"');
-    assert.deepEqual(jsonLd, JSON.parse(JSON.stringify(fn.buildJsonLd(pub))));
-    assert.equal(jsonLd['@type'], 'ProfilePage');
-    assert.equal(jsonLd.mainEntity.name, '김하늘');
-    assert.equal(jsonLd.mainEntity.jobTitle, '브랜드 디자이너');
-    assert.equal(jsonLd.mainEntity.worksFor.name, '하늘스튜디오');
-    assert.equal(jsonLd.mainEntity.email, 'mailto:haneul@example.com');
-    assert.deepEqual(jsonLd.mainEntity.sameAs, ['https://instagram.com/haneul.example']);
+    assert.equal(metaContent(html, 'robots'), 'noindex');          // 정식 서비스가 아니라서 모든 명함이 noindex
+    assert.equal((html.match(/name="robots"/g) || []).length, 1);  // view.html의 noindex와 겹치지 않음
+    assert.equal(res.headers.get('x-robots-tag'), 'noindex');
+    assert.ok(!html.includes('rel="canonical"'));
+    assert.ok(!html.includes('application/ld+json'));
 
     const data = scriptJson(html, 'id="cardData"');
     assert.deepEqual(data, { status: 'ok', slug: slug, kind: 'personal', card: pub });
-    assert.match(html, /<script src="template_script\.js"><\/script>/); // 본문은 그대로 (상대 주소는 <base>로 맞춰짐)
+    assert.match(html, /<script src="js\/template_script\.js"><\/script>/); // 본문은 그대로 (상대 주소는 <base>로 맞춰짐)
   });
 
   test('HEAD는 헤더만, 같은 내용이면 ETag로 304', async function () {
@@ -101,25 +94,10 @@ describe('공개 명함 페이지 /c/:slug', function () {
     const data = scriptJson(html, 'id="cardData"');
     assert.equal(data.card.name, evil.name);                       // JSON 안에서는 <로 바뀌었다가 읽으면 원래 글자
     assert.equal(data.card.company, '$& $1 $$');
-    const jsonLd = scriptJson(html, 'type="application/ld+json"');
-    assert.equal(jsonLd.mainEntity.name, evil.name);
     const title = /<title>([^<]*)<\/title>/.exec(html)[1];
     assert.ok(title.includes('&lt;/script&gt;'));
     assert.ok(title.includes('$&amp; $1 $$'));                     // replace의 특수 기호로 읽히지 않음
     assert.equal(unescapeHtml(metaContent(html, 'og:title')), fn.cardHeadline(publicOf(evil)));
-  });
-
-  test('검색 노출을 끈 명함은 noindex, sitemap에서 빠짐', async function () {
-    const hidden = sampleCard({ name: '김하늘 숨김', searchable: false });
-    const hiddenSlug = (await saveCard(haneul, hidden)).data.card.slug;
-    const res = await makeClient(server.base).get('/c/' + hiddenSlug);
-    assert.equal(res.status, 200);
-    assert.equal(metaContent(res.text, 'robots'), 'noindex');
-    assert.equal(res.headers.get('x-robots-tag'), 'noindex');
-    assert.equal(scriptJson(res.text, 'id="cardData"').card.searchable, false);
-    const sitemap = await makeClient(server.base).get('/sitemap.xml');
-    assert.ok(!sitemap.text.includes('/c/' + hiddenSlug));
-    assert.ok(sitemap.text.includes('/c/' + slug));
   });
 
   test('없는 주소는 404 + {"status":"missing"} + noindex', async function () {
@@ -141,7 +119,6 @@ describe('공개 명함 페이지 /c/:slug', function () {
     assert.equal(res.status, 200);
     assert.deepEqual(res.data, { status: 'ok', slug: hiddenSlug, kind: 'personal', card: publicOf(hiddenPhone) });
     assert.ok(!res.text.includes('010-0000-0000'));                // 숨긴 번호는 방문자에게 가지 않음
-    assert.ok(!res.text.includes('consents'));                      // 대시보드 전용 정보도 가지 않음
     const page = await makeClient(server.base).get('/c/' + hiddenSlug);
     assert.ok(!page.text.includes('010-0000-0000'));
     const missing = await makeClient(server.base).get('/api/public/cards/nothing1');
@@ -149,26 +126,12 @@ describe('공개 명함 페이지 /c/:slug', function () {
     assert.equal(missing.data.status, 'missing');
   });
 
-  test('robots.txt와 sitemap.xml', async function () {
-    const robots = await makeClient(server.base).get('/robots.txt');
-    assert.equal(robots.status, 200);
-    assert.match(robots.headers.get('content-type'), /^text\/plain/);
-    assert.match(robots.text, /^User-agent: \*$/m);
-    assert.match(robots.text, /^Allow: \/c\/$/m);
-    assert.match(robots.text, /^Disallow: \/api\/$/m);
-    assert.match(robots.text, /^Disallow: \/card\.html$/m);
-    assert.match(robots.text, new RegExp('^Sitemap: ' + server.base.replace(/[.:]/g, '\\$&') + '/sitemap\\.xml$', 'm'));
-
-    const sitemap = await makeClient(server.base).get('/sitemap.xml');
-    assert.equal(sitemap.status, 200);
-    assert.match(sitemap.headers.get('content-type'), /^application\/xml/);
-    assert.match(sitemap.text, /^<\?xml version="1.0" encoding="UTF-8"\?>\n<urlset xmlns="http:\/\/www\.sitemaps\.org\/schemas\/sitemap\/0\.9">/);
-    assert.ok(sitemap.text.includes('<url><loc>' + server.base + '/c/' + slug + '</loc><lastmod>' + seoulToday() + '</lastmod></url>'));
-    assert.match(sitemap.text, /<\/urlset>\n$/);
-    const removed = sampleCard({ name: '지울 명함' });
-    const removedSlug = (await saveCard(haneul, removed)).data.card.slug;
-    await haneul.del('/api/cards/' + removed.id);
-    assert.ok(!(await makeClient(server.base).get('/sitemap.xml')).text.includes(removedSlug));
+  test('robots.txt·sitemap.xml은 만들지 않는다 (404)', async function () {
+    for (const target of ['/robots.txt', '/sitemap.xml']) {
+      const res = await makeClient(server.base).get(target);
+      assert.equal(res.status, 404, target);
+      assert.ok(!res.text.includes('/c/' + slug), target);
+    }
   });
 });
 
@@ -181,20 +144,17 @@ describe('PUBLIC_URL을 정한 서버', function () {
     await server.stop();
   });
 
-  test('canonical·og:url·sitemap·robots·주소 응답이 PUBLIC_URL을 쓴다', async function () {
+  test('og:url·주소 응답이 PUBLIC_URL을 쓴다', async function () {
     const client = await signedUpClient(server.base, PEOPLE.bada);
     const card = sampleCard({ name: '박바다' });
     const slug = (await saveCard(client, card)).data.card.slug;
     const html = (await makeClient(server.base).get('/c/' + slug)).text;
-    assert.match(html, new RegExp('<link rel="canonical" href="https://card\\.example\\.com/c/' + slug + '">'));
     assert.equal(metaContent(html, 'og:url'), 'https://card.example.com/c/' + slug);
-    assert.match((await makeClient(server.base).get('/robots.txt')).text, /Sitemap: https:\/\/card\.example\.com\/sitemap\.xml/);
-    assert.ok((await makeClient(server.base).get('/sitemap.xml')).text.includes('https://card.example.com/c/' + slug));
     const changed = await client.patch('/api/cards/' + card.id + '/slug', { slug: 'park-bada' });
     assert.equal(changed.data.url, 'https://card.example.com/c/park-bada');
     const config = await makeClient(server.base).get('/api/config');
     assert.deepEqual(config.data, {
-      mode: 'server', publicUrl: 'https://card.example.com', lanUrls: [], maxFileSize: 20971520, maxCards: 20, indexNow: false
+      mode: 'server', publicUrl: 'https://card.example.com', lanUrls: [], maxFileSize: 20971520, maxCards: 20
     });
   });
 });

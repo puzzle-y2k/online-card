@@ -96,9 +96,9 @@ function isOwnHost(hostname) {
   return ownNames.has(name);
 }
 
-// 명함 주소·canonical·sitemap에 쓰는 기준 주소
+// 명함 주소·공유 미리보기(og:url)에 쓰는 기준 주소
 //   PUBLIC_URL이 있으면 그것. 없으면 접속한 주소를 쓰되, 이 컴퓨터를 가리키는 주소일 때만 믿는다
-//   (아무 Host 헤더나 그대로 쓰면 남의 도메인이 canonical·sitemap에 들어갈 수 있어서) → 아니면 localhost
+//   (아무 Host 헤더나 그대로 쓰면 남의 도메인이 미리보기 주소에 들어갈 수 있어서) → 아니면 localhost
 export function publicBase(req) {
   if (config.publicUrl) return config.publicUrl;
   const origin = requestOrigin(req);

@@ -8,7 +8,6 @@ import { allRows, changed, deleteRow, getRow, putRow, retiredSlugsOf, touch, tra
 import { HttpError, badInput, notFound, publicBase, readJson, sendJson, sendNoContent } from './http.js';
 import { requireUser } from './auth.js';
 import { dropFileRows, unlinkFiles, unusedFilesOf } from './files.js';
-import { notifyIndexNow } from './indexnow.js';
 import { createLimiter, tooManyRequests } from './ratelimit.js';
 import { cardFileIds, isPlainObject, jsonBytes, nowIso } from './util.js';
 
@@ -112,11 +111,6 @@ export function cardsOf(ownerId, kind) {
   });
 }
 
-// 검색엔진에 보여 줄 명함인지 (활성 + 공개 정보의 searchable이 false가 아님)
-export function isSearchable(record) {
-  return record.active !== false && isPlainObject(record.public) && record.public.searchable !== false;
-}
-
 // 명함의 판(revision) 번호: 처음 저장하면 1, 고칠 때마다 1씩 늘어남 (예전 기록에 없으면 1)
 export function revOf(record) {
   return Number.isInteger(record.rev) && record.rev > 0 ? record.rev : 1;
@@ -200,7 +194,6 @@ export async function putCard(req, res, params) {
     if (record && typeof body.baseRev === 'number' && body.baseRev !== revOf(record)) {
       throw new HttpError(409, 'CARD_CONFLICT', '다른 기기에서 먼저 고친 내용이 있어요.', '', {}, { card: toClient(record) }); // 덮어쓰지 않음
     }
-    const wasSearchable = record ? isSearchable(record) : false;
     if (record) {                                     // 고친 명함: 내용만 바꾸고 주소는 그대로, 판 번호 +1
       touch('cards', id);
       record.data = data;
@@ -208,15 +201,14 @@ export async function putCard(req, res, params) {
       record.rev = revOf(record) + 1;
       record.updatedAt = nowIso();
       changed();
-      return { record: record, status: 200, notify: wasSearchable || isSearchable(record) };
+      return { record: record, status: 200 };
     }
     if (cardsOf(user.id, 'personal').length >= LIMITS.maxCards) { // 새 명함: 장수 확인 후 새 주소를 붙여 저장
       throw new HttpError(409, 'CARD_LIMIT', '명함은 ' + LIMITS.maxCards + '장까지 만들 수 있어요. 쓰지 않는 명함을 지운 뒤 다시 만들어 주세요.');
     }
     record = createCardRecord({ id: id, ownerId: user.id, kind: 'personal', data: data, public: pub });
-    return { record: record, status: 201, notify: isSearchable(record) };
+    return { record: record, status: 201 };
   });
-  if (result.notify) notifyIndexNow([result.record.slug]); // 검색에 나오는(나오던) 명함이면 검색엔진에 알림
   sendJson(req, res, result.status, { card: toClient(result.record) });
 }
 
@@ -225,14 +217,11 @@ export async function deleteCard(req, res, params) {
   const user = requireUser(req);
   const done = await transaction(function () {
     const record = ownPersonalCard(user, params[0]);
-    const searchable = isSearchable(record);
     const fileIds = fileIdsOf(record);
     retireCard(record, false);
-    const ids = dropFileRows(unusedFilesOf(user.id, fileIds)); // 다른 명함이 아직 쓰는 파일은 남김
-    return { slug: record.slug, searchable: searchable, ids: ids };
+    return dropFileRows(unusedFilesOf(user.id, fileIds)); // 다른 명함이 아직 쓰는 파일은 남김
   });
-  await unlinkFiles(done.ids);                        // 저장된 뒤에야 디스크의 파일을 지움 (503이면 아무것도 안 지워짐)
-  if (done.searchable) notifyIndexNow([done.slug]);
+  await unlinkFiles(done);                            // 저장된 뒤에야 디스크의 파일을 지움 (503이면 아무것도 안 지워짐)
   sendNoContent(res);
 }
 
@@ -250,7 +239,7 @@ export async function changeSlug(req, res, params) {
   if (slug !== record.slug) {
     const limit = slugChanges.hit(user.id);
     if (!limit.ok) throw tooManyRequests(limit.retryAfter, '주소를 너무 자주 바꿨어요.');
-    const oldSlug = await transaction(function () {   // 확인과 바꾸기를 한 번에 (저장에 실패하면 되돌리고 503)
+    await transaction(function () {                   // 확인과 바꾸기를 한 번에 (저장에 실패하면 되돌리고 503)
       const card = ownPersonalCard(user, params[0]);  // 기다리는 사이에 지워졌을 수도 있어서 다시 찾음
       const entry = getRow('slugs', slug);            // 지금 쓰는 주소 (다른 명함의 주소·옛 주소 포함)
       const retiredOwner = getRow('retired', slug);   // 지운 명함의 주소였다면 그 주인 ('-'면 탈퇴한 사람)
@@ -272,9 +261,7 @@ export async function changeSlug(req, res, params) {
       if (isNew) countMintedSlugs(user.id, 1);
       putRow('slugs', slug, { cardId: card.id, ownerId: user.id, createdAt: (entry && entry.createdAt) || now });
       changed();
-      return previous;
     });
-    if (isSearchable(record)) notifyIndexNow([oldSlug, slug]);
   }
   sendJson(req, res, 200, { slug: record.slug, url: cardPageUrl(req, record.slug) });
 }

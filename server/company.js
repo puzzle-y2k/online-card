@@ -7,9 +7,8 @@ import { LIMITS } from './config.js';
 import { changed, deleteRow, getRow, putRow, touch, transaction } from './db.js';
 import { HttpError, badInput, publicBase, readJson, sendJson, sendNoContent } from './http.js';
 import { requireUser } from './auth.js';
-import { cardsOf, createCardRecord, ensureSlugQuota, isSearchable, retireCard } from './cards.js';
+import { cardsOf, createCardRecord, ensureSlugQuota, retireCard } from './cards.js';
 import { createLimiter, tooManyRequests } from './ratelimit.js';
-import { notifyIndexNow } from './indexnow.js';
 import { isPlainObject, jsonBytes, nowIso, randomId } from './util.js';
 
 const uploads = createLimiter(LIMITS.companyUploadsPerHour, 60 * 60 * 1000); // 명단 올리기는 한 사람이 1시간에 20번까지
@@ -133,53 +132,43 @@ export async function putCompany(req, res) {
       return !byKey.has(person.key);
     }).length;
     ensureSlugQuota(user.id, newPeople);           // 새 주소를 다 만들 수 있을 때만 시작 (중간에 멈춰 반쯤 바뀌지 않게)
-    const notify = [];                             // 검색엔진에 알릴 주소
     const listed = body.people.map(function (person) {
       let record = byKey.get(person.key);
       if (record) {                                // 전에 만든 사람: 같은 주소에 새 정보 (비활성이었으면 다시 활성)
-        const was = isSearchable(record);
         touch('cards', record.id);
         record.public = person.public;
         record.active = true;
         delete record.deactivatedAt;
         record.updatedAt = now;
         byKey.delete(person.key);
-        if (was || isSearchable(record)) notify.push(record.slug);
       } else {                                     // 새로 온 사람: 새 주소
         record = createCardRecord({ id: newEmployeeId(), ownerId: user.id, kind: 'employee', companyKey: person.key, public: person.public });
-        if (isSearchable(record)) notify.push(record.slug);
       }
       return record;
     });
     byKey.forEach(function (record) {              // 명단에서 빠진 사람: 비활성
       if (record.active === false) return;
-      if (isSearchable(record)) notify.push(record.slug);
       deactivate(record, now);
     });
     pruneInactive(user.id);
     putRow('companies', user.id, { company: body.company, updatedAt: now });
     changed();
-    return { listed: listed, notify: notify };
+    return listed;
   });
-  notifyIndexNow(done.notify);
-  sendJson(req, res, 200, { cards: cardList(req, user.id, done.listed) });
+  sendJson(req, res, 200, { cards: cardList(req, user.id, done) });
 }
 
 // DELETE /api/company → 204 (회사 정보를 지우고 직원 명함은 모두 비활성)
 export async function deleteCompany(req, res) {
   const user = requireUser(req);
-  const notify = await transaction(function () {   // 저장에 실패하면 되돌리고 503
+  await transaction(function () {                  // 저장에 실패하면 되돌리고 503
     const now = nowIso();
-    const slugs = [];
     cardsOf(user.id, 'employee').forEach(function (record) {
       if (record.active === false) return;
-      if (isSearchable(record)) slugs.push(record.slug);
       deactivate(record, now);
     });
     deleteRow('companies', user.id);
     changed();
-    return slugs;
   });
-  notifyIndexNow(notify);
   sendNoContent(res);
 }

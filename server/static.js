@@ -1,6 +1,7 @@
 // ===== 정적 파일 (HTML·CSS·JS·이미지) =====
-// 허락한 파일만 보낸다: 맨 위 폴더의 *.html *.css *.js *.png *.svg *.ico *.webmanifest *.txt (server.js 빼고), logos/와 assets/ 안의 파일.
-// server/, tests/, data/, 점(.)으로 시작하는 파일, *.md, *.docx, package.json은 절대 보내지 않는다.
+// 허락한 파일만 보낸다: 맨 위 폴더의 *.html(페이지), css/·js/·assets/ 폴더 안의 파일.
+// server/, tests/, data/, docs/, demo/, 점(.)으로 시작하는 파일, *.md, *.docx, server.js, package.json은 절대 보내지 않는다.
+// 정식 서비스가 아니라서 모든 페이지에 X-Robots-Tag: noindex를 붙여 검색엔진에 올리지 않는다.
 // 이름은 폴더 목록에 있는 이름과 글자 하나까지(대소문자 포함) 같아야 한다.
 // (macOS 디스크는 대소문자를 가리지 않아서, 그냥 열면 /SERVER.JS 같은 주소로 server.js가 열릴 수 있기 때문)
 import crypto from 'node:crypto';
@@ -10,12 +11,10 @@ import zlib from 'node:zlib';
 import { ROOT } from './config.js';
 import { sendEntity } from './http.js';
 
-const ROOT_FILE = /^[A-Za-z0-9][A-Za-z0-9._-]*\.(html|css|js|png|svg|ico|webmanifest|txt)$/; // 맨 위 폴더에서 보낼 수 있는 이름
+const ROOT_FILE = /^[A-Za-z0-9][A-Za-z0-9._-]*\.html$/;   // 맨 위 폴더에서 보낼 수 있는 이름 (페이지만)
 const SAFE_NAME = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;          // 폴더·파일 이름 한 칸: 점으로 시작 금지(숨김 파일), 한글·공백 없음
-const OPEN_FOLDERS = ['logos', 'assets'];                  // 안의 파일을 모두 보낼 수 있는 폴더
+const OPEN_FOLDERS = ['css', 'js', 'assets'];             // 안의 파일을 모두 보낼 수 있는 폴더
 const NEVER = /\.(md|docx)$/i;                             // 어디에 있든 보내지 않는 형식
-const BLOCKED = ['server.js'];                             // 맨 위 폴더에 있어도 보내지 않는 파일 (서버 코드)
-const NOINDEX = ['card.html', 'view.html'];                // 검색 결과에 나오면 안 되는 페이지 (대시보드, # 뒤에 정보가 있는 옛 명함 주소)
 const REAL_ROOT = fs.realpathSync(ROOT);                   // 바로가기(심볼릭 링크)로 밖의 파일을 열지 못하게 비교할 진짜 경로
 
 // 확장자 → 파일 형식
@@ -70,7 +69,7 @@ function allowedPath(rel) {
     return SAFE_NAME.test(part);
   })) return false;
   if (NEVER.test(rel)) return false;
-  if (parts.length === 1) return ROOT_FILE.test(rel) && !BLOCKED.includes(rel);
+  if (parts.length === 1) return ROOT_FILE.test(rel);
   return OPEN_FOLDERS.includes(parts[0]);
 }
 
@@ -127,7 +126,7 @@ async function loadFile(rel) {
   return result;
 }
 
-// 정적 파일 보내기 (rel: 'index.html', 'logos/x.png' 처럼 앞의 /를 뗀 경로)
+// 정적 파일 보내기 (rel: 'index.html', 'assets/logos/x.png' 처럼 앞의 /를 뗀 경로)
 export async function serveStatic(req, res, rel) {
   const file = await loadFile(rel);
   if (!file) {
@@ -135,7 +134,7 @@ export async function serveStatic(req, res, rel) {
     return;
   }
   const headers = { 'Cache-Control': 'no-cache', 'Last-Modified': file.modified }; // no-cache: 쓰기 전에 매번 ETag로 바뀌었는지 확인
-  if (NOINDEX.includes(rel)) headers['X-Robots-Tag'] = 'noindex';
+  if (rel.endsWith('.html')) headers['X-Robots-Tag'] = 'noindex'; // 페이지는 검색엔진에 올리지 않음
   sendEntity(req, res, 200, file.entity, headers);
 }
 

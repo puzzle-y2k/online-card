@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { classifyView, isBot } from '../server/stats.js';
 import { PEOPLE, makeClient, sampleCard, saveCard, seoulToday, signedUpClient, startServer } from './helpers.js';
 
-const ALL_KEYS = ['views', 'qr', 'link', 'search', 'ai', 'saves', 'call', 'sms', 'email', 'sns', 'works'];
+const ALL_KEYS = ['views', 'qr', 'link', 'saves', 'call', 'sms', 'email', 'sns', 'works'];
 let visitorNumber = 0;
 
 // 서로 다른 방문자 (브라우저 정보가 다르면 다른 사람으로 셈)
@@ -19,28 +19,14 @@ function track(client, slug, body, headers) {
 }
 
 describe('들어온 길 나누기 (classifyView, isBot)', function () {
-  test('qr · ai · search · link', function () {
-    assert.equal(classifyView('qr', 'https://www.google.com/'), 'qr');
-    assert.equal(classifyView('QR', ''), 'qr');
-    assert.equal(classifyView('chatgpt.com', ''), 'ai');            // ChatGPT가 붙이는 utm_source
-    assert.equal(classifyView('perplexity', ''), 'ai');
-    assert.equal(classifyView('', 'https://chat.openai.com/c/abc'), 'ai');
-    assert.equal(classifyView('', 'https://chatgpt.com/'), 'ai');
-    assert.equal(classifyView('', 'https://www.perplexity.ai/search'), 'ai');
-    assert.equal(classifyView('', 'https://claude.ai/'), 'ai');
-    assert.equal(classifyView('', 'https://gemini.google.com/app'), 'ai'); // google.com이지만 AI
-    assert.equal(classifyView('', 'https://copilot.microsoft.com/'), 'ai');
-    assert.equal(classifyView('', 'https://www.google.com/'), 'search');
-    assert.equal(classifyView('', 'https://www.google.co.kr/search?q=x'), 'search');
-    assert.equal(classifyView('', 'https://m.search.naver.com/search.naver?query=x'), 'search');
-    assert.equal(classifyView('', 'https://search.daum.net/search?q=x'), 'search');
-    assert.equal(classifyView('', 'https://www.bing.com/'), 'search');
-    assert.equal(classifyView('', 'https://duckduckgo.com/'), 'search');
-    assert.equal(classifyView('', 'https://search.yahoo.co.jp/'), 'search');
-    assert.equal(classifyView('', ''), 'link');
-    assert.equal(classifyView('kakao', 'https://example.com/blog'), 'link');
-    assert.equal(classifyView('', 'https://notgoogle.com/'), 'link');
-    assert.equal(classifyView('', 'not a url'), 'link');
+  test('qr · link (검색·AI 구분은 하지 않음)', function () {
+    assert.equal(classifyView('qr'), 'qr');
+    assert.equal(classifyView('QR'), 'qr');
+    assert.equal(classifyView(' qr '), 'qr');
+    assert.equal(classifyView(''), 'link');
+    assert.equal(classifyView(undefined), 'link');
+    assert.equal(classifyView('kakao'), 'link');
+    assert.equal(classifyView('chatgpt.com'), 'link');              // 예전에는 'ai'로 나누던 값도 이제 링크
   });
 
   test('봇·미리보기·헤드리스 브라우저는 사람이 아님', function () {
@@ -73,14 +59,14 @@ describe('기록과 통계', function () {
     return res.data.cards[cardId][seoulToday()] || null;
   }
 
-  test('조회는 views와 들어온 길(qr·link·search·ai)을 함께 올린다', async function () {
+  test('조회는 views와 들어온 길(qr·link)을 함께 올린다', async function () {
     const cases = [
       [{ src: 'qr' }, 'qr'],
-      [{ src: 'qr', ref: 'https://www.google.com/' }, 'qr'],
-      [{ ref: 'https://www.google.co.kr/' }, 'search'],
-      [{ ref: 'https://search.naver.com/search.naver?query=김하늘' }, 'search'],
-      [{ src: 'chatgpt.com' }, 'ai'],
-      [{ ref: 'https://www.perplexity.ai/' }, 'ai'],
+      [{ src: 'qr', ref: 'https://www.google.com/' }, 'qr'],          // 예전 화면이 보내던 ref는 무시
+      [{ ref: 'https://www.google.co.kr/' }, 'link'],
+      [{ ref: 'https://search.naver.com/search.naver?query=김하늘' }, 'link'],
+      [{ src: 'chatgpt.com' }, 'link'],
+      [{ ref: 'https://www.perplexity.ai/' }, 'link'],
       [{}, 'link'],
       [{ ref: 'https://blog.example.com/post' }, 'link']
     ];
@@ -89,12 +75,12 @@ describe('기록과 통계', function () {
       assert.equal(res.status, 204);
     }
     const counts = await todayCounts(owner, card.id);
-    assert.deepEqual(Object.keys(counts).sort(), ALL_KEYS.slice().sort()); // 11가지 항목이 모두 있음
+    assert.deepEqual(Object.keys(counts).sort(), ALL_KEYS.slice().sort()); // 9가지 항목이 모두 있음
     assert.equal(counts.views, 8);
     assert.equal(counts.qr, 2);
-    assert.equal(counts.search, 2);
-    assert.equal(counts.ai, 2);
-    assert.equal(counts.link, 2);
+    assert.equal(counts.link, 6);
+    assert.equal(counts.search, undefined);                              // 검색·AI 항목은 없음
+    assert.equal(counts.ai, undefined);
     assert.equal(counts.call, 0);
   });
 
@@ -178,7 +164,7 @@ describe('브라우저 정보를 바꿔 가며 부풀리기 막기 (SEC-04, TRUS
       return makeClient(server.base, { headers: { 'X-Forwarded-For': ip, 'User-Agent': 'Mozilla/5.0 Rotating build ' + i } });
     }
     for (let i = 0; i < 30; i++) {
-      await track(fromIp('198.51.100.7', i), slug, { type: 'view', src: 'chatgpt.com' });
+      await track(fromIp('198.51.100.7', i), slug, { type: 'view', src: 'qr' });
       await track(fromIp('198.51.100.7', i), slug, { type: 'call' });
     }
     for (let i = 0; i < 3; i++) {
@@ -188,7 +174,7 @@ describe('브라우저 정보를 바꿔 가며 부풀리기 막기 (SEC-04, TRUS
     const stats = (await owner.get('/api/stats?days=1')).data.cards;
     const today = stats[card.id][seoulToday()];
     assert.equal(today.views, 23);                                        // 20(첫 IP) + 3(다른 IP)
-    assert.equal(today.ai, 20);
+    assert.equal(today.qr, 20);
     assert.equal(today.call, 20);
     assert.equal(stats[other.id][seoulToday()].views, 3);
   });

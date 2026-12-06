@@ -34,7 +34,7 @@ export async function startServer(env, options) {
     cwd: ROOT,
     execArgv: [],                                  // 테스트 실행기의 옵션을 물려받지 않게
     env: Object.assign({}, process.env, {
-      PORT: '0', HOST: '127.0.0.1', DATA_DIR: dataDir, PUBLIC_URL: '', TRUST_PROXY: '', INDEXNOW_KEY: '', INDEXNOW_ENDPOINT: ''
+      PORT: '0', HOST: '127.0.0.1', DATA_DIR: dataDir, PUBLIC_URL: '', TRUST_PROXY: ''
     }, env || {}),
     stdio: ['ignore', 'pipe', 'pipe', 'ipc']
   });
@@ -191,7 +191,7 @@ export const PEOPLE = {
 export async function signedUpClient(base, person, defaults) {
   const client = makeClient(base, defaults);
   const res = await client.post('/api/auth/signup', {
-    name: person.name, email: person.email, password: person.password, agreeTerms: true, agreePrivacy: true, agreeMarketing: false
+    name: person.name, email: person.email, password: person.password, agreeTerms: true, agreePrivacy: true
   });
   if (res.status !== 201) throw new Error('가입 실패: ' + res.status + ' ' + res.text);
   client.user = res.data.user;
@@ -211,8 +211,8 @@ export function sampleCard(overrides) {
     id: newId(), template: 'basic', name: '김하늘', title: '브랜드 디자이너', company: '하늘스튜디오',
     intro: '브랜드를 만드는 디자이너', phone: '010-0000-0000', email: 'haneul@example.com',
     sns: [{ url: 'https://instagram.com/haneul.example' }], portfolio: [],
-    showPhone: true, showEmail: true, showSns: true, showPortfolio: true, searchable: true,
-    consents: [{ on: true, at: '2026.11.30' }], publishedAt: '2026.11.30', updatedAt: '2026.11.30'
+    showPhone: true, showEmail: true, showSns: true, showPortfolio: true,
+    publishedAt: '2026.11.30', updatedAt: '2026.11.30'
   }, overrides || {});
 }
 
@@ -234,7 +234,6 @@ export function publicOf(card) {
       return file;
     });
   }
-  if (card.searchable === false) data.searchable = false;
   data.updatedAt = card.updatedAt;
   return data;
 }
@@ -247,13 +246,13 @@ export function saveCard(client, card) {
 // template_script.js를 서버와 똑같이 vm에서 실행해서 함수 꺼내기 (기대값 계산용)
 export function templateFunctions() {
   const context = vm.createContext({ URL, TextEncoder, TextDecoder, btoa, atob });
-  vm.runInContext(fs.readFileSync(path.join(ROOT, 'template_script.js'), 'utf8'), context);
-  return vm.runInContext('({ cardHeadline, cardSummary, buildJsonLd })', context);
+  vm.runInContext(fs.readFileSync(path.join(ROOT, 'js', 'template_script.js'), 'utf8'), context);
+  return vm.runInContext('({ cardHeadline, cardSummary })', context);
 }
 
 // HTML에서 <script id="cardData"> 같은 JSON 칸을 꺼내 읽기
 export function scriptJson(html, attribute) {
-  const escaped = attribute.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); // 'ld+json'의 + 같은 기호를 글자 그대로 찾게
+  const escaped = attribute.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); // 정규식 기호를 글자 그대로 찾게
   const match = new RegExp('<script[^>]*' + escaped + '[^>]*>([\\s\\S]*?)</script>').exec(html);
   return match ? JSON.parse(match[1]) : null;
 }

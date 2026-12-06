@@ -5,10 +5,9 @@ import { LIMITS } from './config.js';
 import { deleteRow, transaction } from './db.js';
 import { publicBase, readJson, sendEntity, sendNoContent } from './http.js';
 import { clearSessionCookie, confirmPassword, deleteSessionsOf, publicUser, requireUser } from './auth.js';
-import { cardsOf, forgetSlugOwner, isSearchable, retireCard, toClient } from './cards.js';
+import { cardsOf, forgetSlugOwner, retireCard, toClient } from './cards.js';
 import { companyExport, removeCompanyOf } from './company.js';
 import { dropFileRows, filesOf, filesOwnedBy, unlinkFiles } from './files.js';
-import { notifyIndexNow } from './indexnow.js';
 import { statsBetween } from './stats.js';
 import { nowIso, seoulDate } from './util.js';
 
@@ -53,24 +52,18 @@ export async function deleteAccount(req, res) {
   await confirmPassword(req, user, body.password, 'password');
 
   // 모두 한 번에 지우고 디스크(db.json)에 저장된 뒤에 답함. 저장에 실패하면 전부 되돌리고 503 (계정·파일 그대로)
-  const done = await transaction(function () {
-    const notify = [];
+  const ids = await transaction(function () {
     cardsOf(user.id, 'personal').forEach(function (record) {
-      if (isSearchable(record)) notify.push(record.slug);
       retireCard(record, true);                    // 명함과 통계 삭제, 주소는 아무도 다시 못 쓰게 주인 없이 남김
-    });
-    cardsOf(user.id, 'employee').forEach(function (record) {
-      if (isSearchable(record)) notify.push(record.slug);
     });
     removeCompanyOf(user.id);                      // 직원 명함·회사 정보
     forgetSlugOwner(user.id);                      // 예전에 지운 명함 주소의 주인 기록
-    const ids = dropFileRows(filesOwnedBy(user.id)); // 파일 기록 (디스크의 파일은 저장된 뒤에 지움)
+    const fileIds = dropFileRows(filesOwnedBy(user.id)); // 파일 기록 (디스크의 파일은 저장된 뒤에 지움)
     deleteSessionsOf(user.id);                     // 모든 기기에서 로그아웃
     deleteRow('users', user.id);
-    return { notify: notify, ids: ids };
+    return fileIds;
   });
-  await unlinkFiles(done.ids);                     // 탈퇴가 디스크에 남은 뒤에 파일을 지움
-  notifyIndexNow(done.notify);                     // 검색엔진이 지워진 주소를 다시 확인하게
+  await unlinkFiles(ids);                          // 탈퇴가 디스크에 남은 뒤에 파일을 지움
   clearSessionCookie(req, res);
   sendNoContent(res);
 }

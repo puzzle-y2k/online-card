@@ -21,8 +21,9 @@ describe('정적 파일과 공통 규칙', function () {
     assert.equal(home.headers['content-type'], 'text/html; charset=utf-8');
     assert.equal(home.body.toString(), fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8'));
     const files = [
-      ['/index.html', 'text/html'], ['/card.html', 'text/html'], ['/view.html', 'text/html'], ['/card_style.css', 'text/css'],
-      ['/template_script.js', 'text/javascript'], ['/api_script.js', 'text/javascript'], ['/logos/x.png', 'image/png'], ['/logos/instagram.png', 'image/png']
+      ['/index.html', 'text/html'], ['/card.html', 'text/html'], ['/view.html', 'text/html'], ['/css/card_style.css', 'text/css'],
+      ['/js/template_script.js', 'text/javascript'], ['/js/api_script.js', 'text/javascript'], ['/assets/logos/x.png', 'image/png'],
+      ['/assets/logos/instagram.png', 'image/png'], ['/assets/site.webmanifest', 'application/manifest+json']
     ];
     for (const item of files) {
       const res = await rawRequest(server.port, 'GET', item[0]);
@@ -32,16 +33,18 @@ describe('정적 파일과 공통 규칙', function () {
     }
     assert.equal((await rawRequest(server.port, 'GET', '/view.html')).headers['x-robots-tag'], 'noindex'); // # 뒤에 정보가 있는 옛 주소
     assert.equal((await rawRequest(server.port, 'GET', '/card.html')).headers['x-robots-tag'], 'noindex'); // 대시보드
-    assert.equal((await rawRequest(server.port, 'GET', '/index.html')).headers['x-robots-tag'], undefined);
+    assert.equal((await rawRequest(server.port, 'GET', '/index.html')).headers['x-robots-tag'], 'noindex'); // 정식 서비스가 아니라서 모든 페이지
+    assert.equal((await rawRequest(server.port, 'GET', '/css/card_style.css')).headers['x-robots-tag'], undefined); // 페이지가 아닌 파일에는 붙이지 않음
   });
 
   test('서버 코드·데이터·문서·숨김 파일과 경로 공격은 모두 404', async function () {
     const blocked = [
       '/server.js', '/SERVER.JS', '/Server.js', '/server.JS', '/server/db.js', '/server/app.js', '/server/', '/data/db.json', '/data/',
       '/tests/helpers.js', '/CLAUDE.md', '/AGENTS.md', '/README.md', '/SERVER.md', '/package.json', '/.gitignore', '/.DS_Store',
-      '/' + encodeURIComponent('UXUI_3장_제안서_template.docx'), '/logos', '/logos/', '/logos/.hidden.png',
-      '/../', '/../server.js', '/logos/../server.js', '/%2e%2e/server.js', '/%2E%2E/server.js', '/.%2e/server.js',
-      '/logos/%2e%2e/server.js', '/..%2fserver.js', '/logos%2f..%2fserver.js', '/logos/..%5cserver.js', '/logos\\..\\server.js',
+      '/docs/SERVER.md', '/docs/' + encodeURIComponent('UXUI_3장_제안서_template.docx'), '/docs/logo-originals/x-logo-black.png',
+      '/demo/cards.json', '/card_script.js', '/card_style.css', '/logos/x.png', '/css', '/css/', '/assets/.hidden.png',
+      '/../', '/../server.js', '/css/../server.js', '/%2e%2e/server.js', '/%2E%2E/server.js', '/.%2e/server.js',
+      '/js/%2e%2e/server.js', '/..%2fserver.js', '/js%2f..%2fserver.js', '/js/..%5cserver.js', '/js\\..\\server.js',
       '/index.html%00.js', '/%00', '/./index.html', '//server.js', '/c/../server.js', '/api/../server.js', '/%', '/index.html/'
     ];
     for (const target of blocked) {
@@ -64,7 +67,7 @@ describe('정적 파일과 공통 규칙', function () {
   });
 
   test('모든 응답에 보안 헤더와 CSP', async function () {
-    for (const target of ['/', '/card_script.js', '/no-such', '/api/health', '/api/nothing', '/c/zzzzzzz', '/robots.txt']) {
+    for (const target of ['/', '/js/card_script.js', '/no-such', '/api/health', '/api/nothing', '/c/zzzzzzz', '/robots.txt']) {
       const res = await rawRequest(server.port, 'GET', target);
       assert.equal(res.headers['x-content-type-options'], 'nosniff', target);
       assert.equal(res.headers['referrer-policy'], 'strict-origin-when-cross-origin', target);
@@ -85,22 +88,22 @@ describe('정적 파일과 공통 규칙', function () {
   });
 
   test('ETag가 같으면 304, gzip을 받는 브라우저에는 압축해서 보냄', async function () {
-    const first = await rawRequest(server.port, 'GET', '/card_script.js');
+    const first = await rawRequest(server.port, 'GET', '/js/card_script.js');
     const etag = first.headers.etag;
     assert.match(etag, /^"[A-Za-z0-9_-]+"$/);
-    const again = await rawRequest(server.port, 'GET', '/card_script.js', { headers: { 'If-None-Match': etag } });
+    const again = await rawRequest(server.port, 'GET', '/js/card_script.js', { headers: { 'If-None-Match': etag } });
     assert.equal(again.status, 304);
     assert.equal(again.body.length, 0);
-    const gzip = await rawRequest(server.port, 'GET', '/card_script.js', { headers: { 'Accept-Encoding': 'gzip, deflate, br' } });
+    const gzip = await rawRequest(server.port, 'GET', '/js/card_script.js', { headers: { 'Accept-Encoding': 'gzip, deflate, br' } });
     assert.equal(gzip.headers['content-encoding'], 'gzip');
     assert.equal(gzip.headers.vary, 'Accept-Encoding');
     assert.ok(gzip.body.length < first.body.length / 2);
     assert.ok(zlib.gunzipSync(gzip.body).equals(first.body));
     assert.notEqual(gzip.headers.etag, etag);                        // 압축본은 다른 ETag
-    assert.equal((await rawRequest(server.port, 'GET', '/card_script.js', { headers: { 'Accept-Encoding': 'gzip', 'If-None-Match': gzip.headers.etag } })).status, 304);
-    const noGzip = await rawRequest(server.port, 'GET', '/card_script.js', { headers: { 'Accept-Encoding': 'gzip;q=0' } });
+    assert.equal((await rawRequest(server.port, 'GET', '/js/card_script.js', { headers: { 'Accept-Encoding': 'gzip', 'If-None-Match': gzip.headers.etag } })).status, 304);
+    const noGzip = await rawRequest(server.port, 'GET', '/js/card_script.js', { headers: { 'Accept-Encoding': 'gzip;q=0' } });
     assert.equal(noGzip.headers['content-encoding'], undefined);
-    const png = await rawRequest(server.port, 'GET', '/logos/x.png', { headers: { 'Accept-Encoding': 'gzip' } });
+    const png = await rawRequest(server.port, 'GET', '/assets/logos/x.png', { headers: { 'Accept-Encoding': 'gzip' } });
     assert.equal(png.headers['content-encoding'], undefined);        // 이미지는 압축하지 않음
   });
 
@@ -147,6 +150,6 @@ describe('정적 파일과 공통 규칙', function () {
     assert.match(server.output(), /HOST가 이 컴퓨터 전용 주소\(127\.0\.0\.1\)라서 다른 기기에서는 열 수 없어요/);
     assert.equal(res.data.maxFileSize, 20971520);
     assert.equal(res.data.maxCards, 20);
-    assert.equal(res.data.indexNow, false);
+    assert.equal(res.data.indexNow, undefined);                     // 검색엔진 알림 기능은 뺐음
   });
 });

@@ -101,7 +101,7 @@ describe('저장에 실패한 변경은 남지 않음 (SEC-13)', function () {
     // 저장이 다시 될 때까지 기다림 (되돌린 뒤 2초마다 다시 저장해 봄)
     async function waitForStorage(client) {
       for (let i = 0; i < 40; i++) {
-        const res = await client.patch('/api/account', { marketing: false });
+        const res = await client.patch('/api/account', { name: PEOPLE.haneul.name });
         if (res.status === 200) return;
         await wait(200);
       }
@@ -164,19 +164,17 @@ describe('저장에 실패한 변경은 남지 않음 (SEC-13)', function () {
 });
 
 describe('127로 시작하는 이름은 이 컴퓨터가 아님 (SEC-07)', function () {
-  test('Host: 127.evil.example → canonical·robots·sitemap은 localhost', async function () {
+  test('Host: 127.evil.example → 공유 미리보기 주소(og:url)는 localhost', async function () {
     const server = await startServer();
     try {
       const owner = await signedUpClient(server.base, PEOPLE.haneul);
       const slug = (await saveCard(owner, sampleCard())).data.card.slug;
       const host = { Host: '127.evil.example' };
       const page = (await rawRequest(server.port, 'GET', '/c/' + slug, { headers: host })).body.toString();
-      assert.match(page, new RegExp('<link rel="canonical" href="http://localhost:' + server.port + '/c/' + slug + '">'));
+      assert.match(page, new RegExp('<meta property="og:url" content="http://localhost:' + server.port + '/c/' + slug + '">'));
       assert.ok(!page.includes('evil.example'));
-      assert.ok(!(await rawRequest(server.port, 'GET', '/robots.txt', { headers: host })).body.toString().includes('evil.example'));
-      assert.ok(!(await rawRequest(server.port, 'GET', '/sitemap.xml', { headers: host })).body.toString().includes('evil.example'));
       const real = (await rawRequest(server.port, 'GET', '/c/' + slug, { headers: { Host: '127.0.0.1:' + server.port } })).body.toString();
-      assert.match(real, new RegExp('href="http://127\\.0\\.0\\.1:' + server.port + '/c/'));
+      assert.match(real, new RegExp('content="http://127\\.0\\.0\\.1:' + server.port + '/c/'));
     } finally {
       await server.stop();
     }

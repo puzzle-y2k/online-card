@@ -302,15 +302,13 @@ describe('PUBLIC_URL이 없을 때 Host 헤더 (SEC-07)', function () {
     await server.stop();
   });
 
-  test('이 컴퓨터가 아닌 Host(evil.example)는 canonical·robots·sitemap에 쓰지 않고 localhost로', async function () {
+  test('이 컴퓨터가 아닌 Host(evil.example)는 공유 미리보기 주소(og:url)에 쓰지 않고 localhost로', async function () {
     const evil = { Host: 'evil.example' };
     const page = await rawRequest(server.port, 'GET', '/c/' + slug, { headers: evil });
-    assert.match(page.body.toString(), new RegExp('<link rel="canonical" href="http://localhost:' + server.port + '/c/' + slug + '">'));
+    assert.match(page.body.toString(), new RegExp('<meta property="og:url" content="http://localhost:' + server.port + '/c/' + slug + '">'));
     assert.ok(!page.body.toString().includes('evil.example'));
-    assert.match((await rawRequest(server.port, 'GET', '/robots.txt', { headers: evil })).body.toString(), new RegExp('Sitemap: http://localhost:' + server.port + '/sitemap.xml'));
-    assert.ok(!(await rawRequest(server.port, 'GET', '/sitemap.xml', { headers: evil })).body.toString().includes('evil.example'));
     const local = await rawRequest(server.port, 'GET', '/c/' + slug, { headers: { Host: '127.0.0.1:' + server.port } });
-    assert.match(local.body.toString(), new RegExp('href="http://127\\.0\\.0\\.1:' + server.port + '/c/' + slug + '"')); // 이 컴퓨터의 주소는 그대로
+    assert.match(local.body.toString(), new RegExp('content="http://127\\.0\\.0\\.1:' + server.port + '/c/' + slug + '"')); // 이 컴퓨터의 주소는 그대로
   });
 });
 

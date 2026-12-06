@@ -7,9 +7,9 @@ const TEMPLATES = ['basic', 'minimal', 'dark', 'soft', 'gradient', 'classic', 'b
 
 // 지원하는 SNS: 붙여 넣은 주소의 도메인을 보고 어떤 서비스인지 알아본다
 const SNS_LIST = [
-  { type: 'x', label: 'X', logo: 'logos/x.png', domains: ['x.com', 'twitter.com'] },
-  { type: 'instagram', label: '인스타그램', logo: 'logos/instagram.png', domains: ['instagram.com'] },
-  { type: 'threads', label: '스레드', logo: 'logos/threads.png', domains: ['threads.com', 'threads.net'] }
+  { type: 'x', label: 'X', logo: 'assets/logos/x.png', domains: ['x.com', 'twitter.com'] },
+  { type: 'instagram', label: '인스타그램', logo: 'assets/logos/instagram.png', domains: ['instagram.com'] },
+  { type: 'threads', label: '스레드', logo: 'assets/logos/threads.png', domains: ['threads.com', 'threads.net'] }
 ];
 
 // 포트폴리오에 올릴 수 있는 파일: 확장자 → 배지 글자, 종류 이름, 배지 색(tone), 미리보기 방식
@@ -168,39 +168,17 @@ function today() {
   return now.getFullYear() + '.' + String(now.getMonth() + 1).padStart(2, '0') + '.' + String(now.getDate()).padStart(2, '0');
 }
 
-// 검색 결과·브라우저 탭 제목: '김하늘 | 브랜드 디자이너 · 하늘스튜디오'
+// 브라우저 탭·공유 미리보기 제목: '김하늘 | 브랜드 디자이너 · 하늘스튜디오'
 function cardHeadline(data) {
   const role = [data.title, data.company].filter(Boolean).join(' · ');
   return String(data.name || '') + (role ? ' | ' + role : '');
 }
 
-// 검색 결과 설명 문장: 한 줄 소개 + 어떤 명함인지
+// 공유 미리보기 설명 문장: 한 줄 소개 + 어떤 명함인지
 function cardSummary(data) {
   const role = [data.title, data.company].filter(Boolean).join(' · ');
   const intro = data.intro ? String(data.intro) + '. ' : '';
   return intro + String(data.name || '') + (role ? '(' + role + ')' : '') + '의 온라인 명함이에요. 연락처를 저장하고 바로 연락할 수 있어요.';
-}
-
-// 검색엔진과 AI가 읽는 구조화 데이터(JSON-LD): 화면에 보이는 정보와 똑같이 만든다
-function buildJsonLd(data) {
-  const person = { '@type': 'Person', name: String(data.name || '') };
-  if (data.title) person.jobTitle = String(data.title);
-  if (data.company) person.worksFor = { '@type': 'Organization', name: String(data.company) };
-  if (data.intro) person.description = String(data.intro);
-  if (data.email && isEmail(data.email)) person.email = 'mailto:' + data.email;
-  if (data.phone && isPhone(data.phone)) person.telephone = String(data.phone);
-
-  // sameAs: 흩어진 SNS 계정이 같은 사람이라고 알려 줌
-  const sameAs = (Array.isArray(data.sns) ? data.sns : []).map(function (item) {
-    return detectSns(item && item.url);
-  }).filter(Boolean).map(function (item) {
-    return item.url;
-  });
-  if (sameAs.length > 0) person.sameAs = sameAs;
-
-  const page = { '@context': 'https://schema.org', '@type': 'ProfilePage', mainEntity: person };
-  if (data.updatedAt) page.dateModified = String(data.updatedAt).slice(0, 10).replace(/\./g, '-'); // 2026.11.27 → 2026-11-27
-  return page;
 }
 
 // 명함(.mcard) 안을 정보(data)로 새로 그린다
@@ -321,6 +299,7 @@ function renderCard(card, data, options) {
   }
   if (snsItems.length > 0) {
     const list = add(card, 'ul', 'mcard-sns', '', snsSample);
+    list.setAttribute('role', 'list'); // 목록 점을 없앤 목록도 사파리 화면 낭독기가 목록(항목 몇 개)으로 읽게
     snsItems.forEach(function (item) {
       const info = SNS_LIST.find(function (sns) {
         return sns.type === item.type;
@@ -346,6 +325,7 @@ function renderCard(card, data, options) {
     add(head, opt.links ? 'h2' : 'p', 'mcard-works-title', '포트폴리오'); // 공개 페이지에서는 소제목(h2)
     add(head, 'span', 'mcard-works-count', '자료 ' + works.length + '개');
     const list = add(box, 'ul', 'mcard-works-list');
+    list.setAttribute('role', 'list'); // 목록 점을 없앤 목록도 사파리 화면 낭독기가 목록으로 읽게
 
     works.forEach(function (work) {
       const item = add(list, 'li', 'mcard-work');

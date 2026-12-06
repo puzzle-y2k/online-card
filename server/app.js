@@ -1,11 +1,10 @@
 // ===== 요청 나눠 주기 (라우터) =====
 // 들어온 주소를 보고 알맞은 곳으로 보낸다.
 //   /api/…        → 아래 ROUTES 표의 함수 (JSON)
-//   /c/:slug      → 공개 명함 페이지 (seo.js)
-//   /robots.txt, /sitemap.xml, /<IndexNow 키>.txt
+//   /c/:slug      → 공개 명함 페이지 (cardpage.js)
 //   그 밖         → 정적 파일 (static.js), 없으면 404 페이지
 import { LIMITS, config } from './config.js';
-import { HttpError, discardBody, notFound, requestOrigin, sendEntity, sendError, sendJson, setSecurityHeaders } from './http.js';
+import { HttpError, discardBody, notFound, requestOrigin, sendError, sendJson, setSecurityHeaders } from './http.js';
 import { ensureStorage, storageError, storageOk } from './db.js';
 import * as auth from './auth.js';
 import * as account from './account.js';
@@ -13,8 +12,7 @@ import * as cards from './cards.js';
 import * as company from './company.js';
 import * as files from './files.js';
 import * as stats from './stats.js';
-import { indexNowKeyPath } from './indexnow.js';
-import { renderCardPage, robotsTxt, sitemapXml } from './seo.js';
+import { renderCardPage } from './cardpage.js';
 import { sendNotFoundPage, serveStatic } from './static.js';
 import { lanUrls } from './util.js';
 
@@ -31,8 +29,7 @@ function getConfig(req, res) {
     publicUrl: config.publicUrl || null,                // 없으면 화면이 지금 주소(location.origin)를 씀
     lanUrls: config.publicUrl ? [] : lanUrls(config.host, port), // 같은 와이파이의 휴대폰으로 QR을 시험할 때 쓸 주소 (HOST가 127.0.0.1 등이면 [])
     maxFileSize: LIMITS.fileSize,
-    maxCards: LIMITS.maxCards,
-    indexNow: config.indexNow
+    maxCards: LIMITS.maxCards
   });
 }
 
@@ -122,11 +119,6 @@ function unsafePath(rawPath) {
   });
 }
 
-// IndexNow 키 파일 (/<키>.txt): 내용은 키 그대로
-function indexNowKeyFile(req, res) {
-  sendEntity(req, res, 200, { type: 'text/plain; charset=utf-8', body: Buffer.from(config.indexNowKey) }, { 'Cache-Control': 'no-cache' });
-}
-
 // 모든 요청이 처음 들어오는 곳 (server.js의 http.createServer에 넘김)
 export async function handleRequest(req, res) {
   setSecurityHeaders(req, res);
@@ -147,9 +139,6 @@ export async function handleRequest(req, res) {
       res.end('지원하지 않는 요청 방식이에요.');
       return;
     }
-    if (pathname === '/robots.txt') return robotsTxt(req, res);
-    if (pathname === '/sitemap.xml') return sitemapXml(req, res);
-    if (indexNowKeyPath() && pathname === indexNowKeyPath()) return indexNowKeyFile(req, res);
     const card = /^\/c\/([^/]+)\/?$/.exec(pathname);
     if (card) return renderCardPage(req, res, card[1], parsed.search);
     await serveStatic(req, res, pathname === '/' ? 'index.html' : pathname.slice(1)); // GET / → index.html

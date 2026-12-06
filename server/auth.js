@@ -69,23 +69,9 @@ export function checkNewPassword(value, field) {
 }
 
 // ----- 회원 -----
-// 화면에 보내는 회원 정보 (비밀번호 해시 등은 빼고). marketing: 마케팅 정보 수신에 동의했는지
+// 화면에 보내는 회원 정보 (비밀번호 해시 등은 빼고)
 export function publicUser(user) {
-  const agreements = user.agreements || {};
-  return { id: user.id, name: user.name, email: user.email, createdAt: user.createdAt, marketing: Boolean(agreements.marketing) };
-}
-
-// 마케팅 정보 수신 동의를 바꾸고 언제 바꿨는지 남김 (같은 값이면 아무것도 안 함) → 바뀌었으면 true
-//   agreements.marketing: 동의한 시각(안 했으면 null) · marketingChangedAt: 마지막으로 바꾼 시각 · marketingHistory: 바꾼 기록(최근 50개)
-function setMarketing(user, on, now) {
-  const agreements = user.agreements || (user.agreements = { terms: null, privacy: null, marketing: null });
-  if (Boolean(agreements.marketing) === on && agreements.marketingChangedAt) return false;
-  agreements.marketing = on ? now : null;
-  agreements.marketingChangedAt = now;
-  const history = Array.isArray(agreements.marketingHistory) ? agreements.marketingHistory : [];
-  history.push({ on: on, at: now });
-  agreements.marketingHistory = history.slice(-50);
-  return true;
+  return { id: user.id, name: user.name, email: user.email, createdAt: user.createdAt };
 }
 
 function findUserByEmail(email) {
@@ -190,7 +176,7 @@ export async function confirmPassword(req, user, password, field) {
 }
 
 // ----- API -----
-// POST /api/auth/signup { name, email, password, agreeTerms, agreePrivacy, agreeMarketing } → 201 { user }
+// POST /api/auth/signup { name, email, password, agreeTerms, agreePrivacy } → 201 { user }
 export async function signup(req, res) {
   const limit = signupPerIp.hit(clientIp(req));
   if (!limit.ok) throw tooManyRequests(limit.retryAfter, '가입 시도가 너무 많아요.');
@@ -214,9 +200,8 @@ export async function signup(req, res) {
       email: email,
       password: hash,
       createdAt: now,
-      agreements: { terms: now, privacy: now, marketing: null } // 언제 무엇에 동의했는지 기록 (필수 동의 2개는 가입한 시각)
+      agreements: { terms: now, privacy: now }      // 언제 무엇에 동의했는지 기록 (필수 동의 2개는 가입한 시각)
     };
-    setMarketing(user, body.agreeMarketing === true, now);   // 선택 동의: 안 했으면 null (기본은 동의 안 함)
     putRow('users', user.id, user);
     startSession(req, res, user.id, true);          // 가입하면 바로 로그인 (30일 유지)
     return user;
@@ -270,19 +255,15 @@ export function me(req, res) {
   sendJson(req, res, 200, { user: session ? publicUser(session.user) : null });
 }
 
-// PATCH /api/account { name?, marketing? } → { user } (보낸 칸만 바꿈)
+// PATCH /api/account { name } → { user }
 export async function updateAccount(req, res) {
   const user = requireUser(req);
   const body = await readJson(req, LIMITS.jsonBody);
-  const hasName = body.name !== undefined;
-  const hasMarketing = body.marketing !== undefined;
-  if (!hasName && !hasMarketing) throw badInput('바꿀 내용이 없어요.', '');
-  const name = hasName ? cleanName(body.name) : user.name;    // 모두 검사한 뒤에 한꺼번에 바꿈
-  if (hasMarketing && typeof body.marketing !== 'boolean') throw badInput('마케팅 정보 수신 동의 값이 올바르지 않아요.', 'marketing');
+  if (body.name === undefined) throw badInput('바꿀 내용이 없어요.', '');
+  const name = cleanName(body.name);
   await transaction(function () {                   // 저장된 뒤에 답함 (못 하면 되돌리고 503)
     touch('users', user.id);                        // 고치기 전 모습을 기억 (되돌릴 때 씀)
     user.name = name;
-    if (hasMarketing) setMarketing(user, body.marketing, nowIso());
     changed();
   });
   sendJson(req, res, 200, { user: publicUser(user) });

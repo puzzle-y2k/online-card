@@ -6,7 +6,7 @@ import path from 'node:path';
 import vm from 'node:vm';
 import { ROOT } from './helpers.js';
 
-const SOURCE = fs.readFileSync(path.join(ROOT, 'api_script.js'), 'utf8');
+const SOURCE = fs.readFileSync(path.join(ROOT, 'js', 'api_script.js'), 'utf8');
 
 // 가짜 응답
 function jsonResponse(status, body) {
@@ -43,7 +43,7 @@ function serverFetch(url) {
 }
 
 // 가짜 브라우저에서 api_script.js 실행
-//   options: { protocol, cardData(글자 또는 null), canonical, fetch, timeScale(타이머 빠르게) }
+//   options: { protocol, cardData(글자 또는 null), ogUrl, fetch, timeScale(타이머 빠르게) }
 function browser(options) {
   const opt = options || {};
   const state = { cardData: opt.cardData === undefined ? null : opt.cardData, calls: [] };
@@ -54,7 +54,7 @@ function browser(options) {
       return { tagName: 'SCRIPT', type: 'application/json', textContent: state.cardData };
     },
     querySelector: function (selector) {
-      return selector === 'link[rel="canonical"]' && opt.canonical ? { href: opt.canonical } : null;
+      return selector === 'meta[property="og:url"]' && opt.ogUrl ? { content: opt.ogUrl } : null;
     }
   };
   const context = vm.createContext({
@@ -91,18 +91,18 @@ describe('API.detect() 모드 판단', function () {
   });
 
   test('서버가 그려 준 공개 명함 페이지 → 요청 없이 처음부터 server (설정은 기다리지 않음)', async function () {
-    const page = browser({ cardData: CARD, canonical: 'https://card.example.com/c/k3x9a2q', fetch: hangingResponse });
+    const page = browser({ cardData: CARD, ogUrl: 'https://card.example.com/c/k3x9a2q', fetch: hangingResponse });
     assert.equal(page.API.mode, 'server');                      // 스크립트를 불러오자마자
     assert.equal(page.API.isServer(), true);
     assert.equal(await page.API.detect(), 'server');
     assert.equal(page.calls.length, 0);                         // /api/health·/api/config 요청 없음 (느린 인터넷이어도 바로)
     assert.equal(page.API.config, null);
-    assert.equal(page.API.cardUrl('k3x9a2q', 'qr'), 'https://card.example.com/c/k3x9a2q?src=qr'); // canonical의 앞부분(PUBLIC_URL)
-    page.API.track('k3x9a2q', 'view', { src: 'qr', ref: '' });
+    assert.equal(page.API.cardUrl('k3x9a2q', 'qr'), 'https://card.example.com/c/k3x9a2q?src=qr'); // og:url의 앞부분(PUBLIC_URL)
+    page.API.track('k3x9a2q', 'view', { src: 'qr' });
     assert.equal(page.calls.length, 1);                         // 기다리지 않고 바로 보냄
     assert.equal(page.calls[0].url, '/api/public/cards/k3x9a2q/events');
     assert.equal(page.calls[0].init.keepalive, true);
-    assert.deepEqual(JSON.parse(page.calls[0].init.body), { type: 'view', src: 'qr', ref: '' });
+    assert.deepEqual(JSON.parse(page.calls[0].init.body), { type: 'view', src: 'qr' });
   });
 
   test('없는·비활성 명함 페이지도 서버가 그려 준 페이지라 server', async function () {
@@ -114,7 +114,7 @@ describe('API.detect() 모드 판단', function () {
   });
 
   test('loadConfig(): 필요할 때만 한 번 읽어서 API.config를 채움', async function () {
-    const page = browser({ cardData: CARD, canonical: 'http://192.168.0.12:3000/c/k3x9a2q' });
+    const page = browser({ cardData: CARD, ogUrl: 'http://192.168.0.12:3000/c/k3x9a2q' });
     assert.equal(page.API.cardUrl('k3x9a2q'), 'http://192.168.0.12:3000/c/k3x9a2q');
     const config = await page.API.loadConfig();
     assert.equal(config.publicUrl, 'https://card.example.com');
