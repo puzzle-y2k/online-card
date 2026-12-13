@@ -179,7 +179,7 @@ button:focus-visible {
   color: var(--blue);      /* 아이콘도 파랗게 */
 }
 
-/* 메뉴 바 아래: 데모 모드 안내 · 내 정보 · 로그아웃 */
+/* 메뉴 바 아래: 내 정보 · 로그아웃 */
 .side-foot {
   display: flex;
   flex-direction: column;
@@ -188,46 +188,6 @@ button:focus-visible {
   margin-top: auto;                    /* 메뉴 바 맨 아래로 밀어냄 */
   padding-top: 16px;
   border-top: 1px solid var(--line);
-}
-
-.mode-note {                           /* 데모 모드 안내: 오류가 아니라 차분한 회색 안내 */
-  margin-bottom: 8px;
-  padding: 12px;
-  border-radius: 12px;
-  background-color: var(--bg);
-}
-
-.mode-badge {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 6px;
-  margin: 0;
-  font-size: 14px;                     /* 안내 제목 (13px → 14px, 읽기 쉽게) */
-  font-weight: 700;
-  line-height: 1.4;                    /* 두 줄이 돼도 붙어 보이지 않게 */
-  color: var(--text);
-}
-
-.mode-badge i {
-  color: var(--blue);
-}
-
-.mode-badge-sub {
-  flex-basis: 100%;                    /* 메뉴 바(세로)에서는 둘째 줄로 */
-  font-weight: 600;
-  color: var(--text-sub);              /* 회색 배경 위라서 --text-weak 대신 (대비 6.6:1) */
-}
-
-.mode-dot {
-  display: none;                       /* ' · '는 한 줄로 쓸 때(휴대폰)만 */
-}
-
-.mode-help {
-  margin: 6px 0 0;
-  font-size: 14px;                     /* 보조 안내는 14px 이상 (12px은 너무 작음) */
-  line-height: 1.5;                    /* 보조 설명 줄 간격 */
-  color: var(--text-sub);              /* 회색 배경 위라서 --text-sub (6.6:1) */
 }
 
 .user-chip {                           /* 내 정보: 이름 첫 글자 동그라미 + 이름 + 이메일 (누르면 계정 화면) */
@@ -286,7 +246,7 @@ button:focus-visible {
 }
 
 /* 넓은 화면(메뉴 바가 왼쪽 세로): 창 높이가 낮으면 메뉴 목록만 스크롤하고,
-   아래 데모 안내·내 정보·로그아웃은 늘 보이게 함 (13인치 노트북 브라우저 창 높이 700~800px에서 로그아웃이 밀려 사라지던 문제) */
+   아래 내 정보·로그아웃은 늘 보이게 함 (13인치 노트북 브라우저 창 높이 700~800px에서 로그아웃이 밀려 사라지던 문제) */
 @media (min-width: 769px) {
   .menu {
     flex: 1 1 auto;                    /* 남는 높이를 메뉴 목록이 차지 */
@@ -311,8 +271,8 @@ button:focus-visible {
   }
 }
 
-/* 넓고 낮은 창(높이 960px 이하, 노트북 등): 여백을 조금씩 줄이고 데모 안내의 긴 설명 한 줄을 숨겨
-   메뉴 열 개가 되도록 스크롤 없이 보이게 함 (더 낮으면 메뉴 목록만 스크롤되고 로그아웃은 늘 보임) */
+/* 넓고 낮은 창(높이 960px 이하, 노트북 등): 여백을 조금씩 줄여
+   메뉴 아홉 개가 스크롤 없이 보이게 함 (더 낮으면 메뉴 목록만 스크롤되고 로그아웃은 늘 보임) */
 @media (min-width: 769px) and (max-height: 960px) {
   .sidebar {
     padding-top: 12px;                 /* 메뉴 바 위 여백 24px → 12px */
@@ -324,15 +284,6 @@ button:focus-visible {
 
   .side-foot {
     padding-top: 8px;                  /* 구분선 아래 여백 16px → 8px */
-  }
-
-  .mode-note {
-    margin-bottom: 2px;
-    padding: 8px 12px;                 /* 데모 안내 상자를 얇게 */
-  }
-
-  .mode-help {
-    display: none;                     /* 낮은 창에서는 '서버를 켜면 …' 한 줄을 숨겨 로그아웃까지 보이게 함 */
   }
 }
 
@@ -3246,7 +3197,7 @@ code {                                 /* 글 속의 명령어 (node server.js) 
     position: static;                     /* 위에 붙어 따라오지 않게 (작은 화면을 계속 차지하지 않게) */
     width: 100%;                          /* 가로 전체 */
     height: auto;                         /* 내용만큼만 높이 */
-    flex-direction: row;                  /* '전체 메뉴' 버튼과 데모 안내를 가로 줄에 */
+    flex-direction: row;                  /* '전체 메뉴' 버튼을 가로 줄에 */
     flex-wrap: wrap;                      /* 메뉴는 다음 줄로 */
     align-items: center;                  /* 세로 가운데 정렬 */
     padding: 12px 16px;                   /* 안쪽 여백 줄임 */
@@ -3353,25 +3304,6 @@ code {                                 /* 글 속의 명령어 (node server.js) 
   .menu-all {
     display: inline-flex;    /* 첫 줄: '전체 메뉴' */
     order: 1;
-  }
-
-  .mode-note {
-    order: 3;                /* 둘째 줄: 데모 모드 안내 (짧게) */
-    width: 100%;
-    margin: 10px 0 0;
-    padding: 6px 12px;
-  }
-
-  .mode-help {
-    display: none;           /* 휴대폰 위 막대는 짧게: '데모 모드 · 이 브라우저에만 저장돼요'만 */
-  }
-
-  .mode-badge-sub {
-    flex-basis: auto;        /* '데모 모드 · 이 브라우저에만 저장돼요' 한 줄로 */
-  }
-
-  .mode-dot {
-    display: inline;
   }
 
   .content {

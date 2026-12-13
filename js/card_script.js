@@ -846,7 +846,7 @@ function deleteCard(card) {
     josa('‘' + cardLabel(card) + '’ 명함', '을', '를') + ' 지울까요?',
     server
       ? '명함과 포트폴리오 파일, 통계가 서버에서 지워져요. 이미 나눠 준 주소와 QR은 더 이상 열리지 않아요. 되돌릴 수 없어요.'
-      : '목록과 포트폴리오 파일이 이 브라우저에서 지워져요. 데모 모드라서, 이미 나눠 준 주소와 QR은 계속 열려요.',
+      : '명함과 포트폴리오 파일이 지워져요. 되돌릴 수 없어요.',
     '지우기',
     server ? { busyText: '지우는 중…', run: function () { return removeCardOnServer(card); } } : null
   ).then(function (ok) {

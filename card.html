@@ -77,12 +77,8 @@
             </ul>
         </nav>
 
-        <!-- 메뉴 바 아래: (데모 모드 안내) · 로그인한 사람 · 로그아웃 -->
+        <!-- 메뉴 바 아래: 로그인한 사람 · 로그아웃 -->
         <div class="side-foot">
-            <div class="mode-note" data-mode="local">
-                <p class="mode-badge"><i class="fa-solid fa-flask" aria-hidden="true"></i> 데모 모드<span class="mode-badge-sub"><span class="mode-dot" aria-hidden="true"> · </span>이 브라우저에만 저장돼요</span></p>
-                <p class="mode-help">서버를 켜면 실제 서비스로 동작해요.</p>
-            </div>
             <!-- 내 이름과 이메일 (card_script.js의 renderUserChip이 채움). 누르면 계정 화면 -->
             <a href="#account" class="user-chip">
                 <span class="user-avatar" id="userAvatar" data-user-avatar aria-hidden="true"></span>
@@ -146,7 +142,6 @@
 
                 <div class="section-head">
                     <h2>최근 7일 요약</h2>
-                    <span class="badge badge-gray" data-mode="local">예시 데이터</span>
                     <!-- 서버 모드: 언제 받은 통계인지 + 새로 고침 -->
                     <span class="stats-sync" data-mode="server">
                         <span class="stats-stamp" data-stats-stamp></span>
@@ -179,8 +174,7 @@
                 <div class="box card-list-box">
                     <div class="box-head">
                         <h2 id="cardListTitle" tabindex="-1">나의 명함 <span class="count" id="cardCount"></span></h2>
-                        <span class="box-sub" data-mode="local">조회수는 최근 30일 예시 데이터</span>
-                        <span class="box-sub" data-mode="server">조회수는 최근 30일 기록</span>
+                        <span class="box-sub">조회수는 최근 30일 기록</span>
                     </div>
                     <!-- 명함 칸들 + 맨 끝의 점선 '명함 추가' 칸 (card_script.js의 renderCardList가 채움) -->
                     <ul class="card-grid" id="cardList"></ul>
@@ -213,8 +207,7 @@
             <div class="box" data-has-cards hidden>
                 <div class="box-head">
                     <h2 id="cardRowsTitle" tabindex="-1">전체 명함 <span class="count" id="cardRowsCount"></span></h2>
-                    <span class="box-sub" data-mode="local">조회수는 최근 30일 예시 데이터</span>
-                    <span class="box-sub" data-mode="server">조회수는 최근 30일 기록</span>
+                    <span class="box-sub">조회수는 최근 30일 기록</span>
                 </div>
                 <ul class="card-rows" id="cardRows"></ul>
             </div>
@@ -322,7 +315,7 @@
                                         <button type="button" class="btn btn-ghost btn-sm" id="fPhotoPick" aria-describedby="fPhotoHelp fPhotoError">사진 고르기</button>
                                         <button type="button" class="btn btn-ghost btn-sm" id="fPhotoRemove" hidden>사진 빼기</button>
                                     </div>
-                                    <p class="field-help" id="fPhotoHelp">JPG·PNG·WEBP 사진의 가운데를 정사각형으로 잘라 넣어요. 위치 정보 같은 사진 속 정보는 빼고 저장해요.<span data-mode="local"> 데모 모드라서 이 브라우저에서만 보여요.</span></p>
+                                    <p class="field-help" id="fPhotoHelp">JPG·PNG·WEBP 사진의 가운데를 정사각형으로 잘라 넣어요. 위치 정보 같은 사진 속 정보는 빼고 저장해요.</p>
                                 </div>
                             </div>
                             <input type="file" id="fPhoto" accept="image/jpeg,image/png,image/webp,image/gif" hidden>
@@ -570,7 +563,6 @@
                                 <li><i class="fa-solid fa-display" aria-hidden="true"></i><span><strong>발표 자료 마지막 장</strong>에 띄워 두면 질문한 사람이 바로 저장해요.</span></li>
                                 <li><i class="fa-solid fa-video" aria-hidden="true"></i><span><strong>화상 회의</strong>에서 화면 공유로 보여 줘요.</span></li>
                             </ul>
-                            <p class="note" data-mode="local">데모 모드라서 정보를 고치면 주소와 QR이 바뀌어요. 바뀐 뒤에는 새 QR을 다시 나눠 주세요. (서버를 켜면 주소와 QR이 바뀌지 않아요)</p>
                             <p class="note" data-mode="server">정보를 고쳐도 주소와 QR은 그대로예요. 한 번 인쇄하거나 나눠 준 QR을 계속 쓸 수 있어요.</p>
                         </div>
                     </div>
@@ -679,7 +671,6 @@
             </div>
 
             <div class="stack" data-has-cards hidden>
-                <p class="notice" data-mode="local"><i class="fa-solid fa-circle-info" aria-hidden="true"></i><span>데모 모드라서 실제 기록 대신, 명함마다 정해진 규칙으로 만든 <strong>예시 데이터</strong>를 보여 줘요.</span></p>
                 <!-- 서버 모드: 실제 기록 안내 + 언제 받은 통계인지 + 새로 고침 -->
                 <div class="notice notice-wide" data-mode="server">
                     <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
@@ -781,7 +772,7 @@
                         <div class="stack">
                             <div class="box">
                                 <h2>항목별 공개 범위</h2>
-                                <p class="box-desc" data-mode="local">끈 항목은 명함 주소 안에서도 빠져서, 주소를 풀어 봐도 보이지 않아요.</p>
+                                <p class="box-desc" data-mode="local">끈 항목은 받는 사람에게 보이지 않아요.</p>
                                 <p class="box-desc" data-mode="server">끈 항목은 공개 명함 페이지로 보내지 않아서, 받는 사람은 볼 수 없어요. 주소와 QR은 그대로예요.</p>
                                 <div class="switch-list">
                                     <label class="switch-row">
@@ -818,7 +809,6 @@
 
                 <div class="box">
                     <h2>내 데이터</h2>
-                    <p class="box-desc" data-mode="local">이 브라우저에만 저장돼 있고 서버로 보내지 않아요. 통계는 누가 봤는지 모으지 않고 횟수만 세요.</p>
                     <p class="box-desc" data-mode="server">명함·포트폴리오 파일·기업 명단은 서버에 저장돼요. 통계는 누가 봤는지 모으지 않고 날짜별 횟수만 세요. 자세한 내용은 <a href="policy.html#privacy" target="_blank" rel="noopener">개인정보 처리방침<span class="sr-only"> (새 창)</span></a>에 있어요.</p>
                     <ul class="data-summary" id="dataSummary"></ul>
                     <div class="btn-row">
@@ -1081,7 +1071,6 @@
                     <div id="coInactiveBox" hidden>
                         <h3 class="sub-title">더 이상 쓰지 않는 명함</h3>
                         <ul class="inactive-list" id="coInactive"></ul>
-                        <p class="note" data-mode="local">데모 모드라서 이미 나눠 준 주소는 계속 열려요. 서버를 켜면 빠진 직원의 주소는 ‘사용하지 않는 명함’ 안내로 바뀌어요.</p>
                         <p class="note" data-mode="server">빠진 직원의 주소와 QR을 열면 ‘더 이상 사용하지 않는 명함’이라는 안내와 회사 이름만 보여요. 연락처는 더 공개하지 않아요.</p>
                     </div>
 
