@@ -24,7 +24,7 @@ npm start   # http://localhost:3000
 npm test
 ```
 
-`index.html`을 브라우저로 바로 열면 데모 모드로 동작합니다. 서버 설정과 API는 [docs/SERVER.md](docs/SERVER.md)에 정리해 두었습니다.
+`index.html`을 브라우저로 바로 열면 데모 모드로 동작합니다.
 
 ## 구성
 
