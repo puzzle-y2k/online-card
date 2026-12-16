@@ -1,6 +1,8 @@
-data/
-node_modules/
 .DS_Store
 
 # 수업 제안서 원본은 공개 저장소·GitHub Pages에 올리지 않음
 *.docx
+
+# 문서(.md)는 이 컴퓨터에만 둠 (README.md만 저장소에 올림)
+*.md
+!README.md
