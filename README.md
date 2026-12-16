@@ -17,7 +17,7 @@ QR 코드 하나로 열리는 온라인 명함 서비스입니다. 웹 프로그
 
 ## 구성
 
-- 화면: HTML, CSS, JavaScript (프레임워크 없이 작성)
+- 화면: HTML, CSS, JavaScript
 - 서버: 미구현
 - 외부 라이브러리: qrcode-generator, Font Awesome (CDN)
 
