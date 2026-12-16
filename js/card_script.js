@@ -439,7 +439,7 @@ const EDITABLE_KEYS = ['template', 'photo', 'name', 'title', 'company', 'intro',
 const FIELD_NAMES = {               // 다른 기기에서 바뀐 항목을 알려 줄 때 쓰는 이름
   template: '템플릿', photo: '프로필 사진', name: '이름', title: '직함', company: '회사', intro: '한 줄 소개', phone: '휴대폰 번호', email: '이메일',
   sns: 'SNS 주소', showPhone: '휴대폰 번호 공개', showEmail: '이메일 공개', showSns: 'SNS 공개',
-  showPortfolio: '포트폴리오 공개', portfolio: '포트폴리오 자료', slug: '명함 주소'
+  showPortfolio: '포트폴리오 공개', allowSearch: '검색 허용', portfolio: '포트폴리오 자료', slug: '명함 주소'
 };
 const TEMPLATE_NAMES = {
   basic: '기본', minimal: '미니멀', dark: '다크', soft: '소프트',
@@ -476,9 +476,11 @@ function normalizeCard(card) {
   const result = Object.assign({
     id: newId(), template: 'basic', photo: '', name: '', title: '', company: '', intro: '', phone: '', email: '',
     showPhone: true, showEmail: true, showSns: true, showPortfolio: true,
+    allowSearch: false,                             // 검색 허용 (서버 모드의 개인정보 화면에서 켬. 켠 명함만 /c/ 페이지가 검색 로봇에게 열림)
     publishedAt: today(), updatedAt: today()
   }, card);
-  delete result.searchable;                         // 예전 버전의 '검색 노출' 설정과 동의 기록 (지금은 쓰지 않음)
+  result.allowSearch = result.allowSearch === true; // true일 때만 허용 (이상한 값은 꺼짐)
+  delete result.searchable;                         // 예전 버전의 '검색 노출' 설정과 동의 기록 (지금은 쓰지 않음, 예전에 켰던 값으로 검색이 다시 열리지 않게)
   delete result.consents;
   result.photo = photoFileId(result.photo);        // 프로필 사진 파일 id (없거나 이상하면 '')
   result.sns = Array.isArray(card.sns) ? card.sns : [];
@@ -622,6 +624,7 @@ function fieldNames(keys) {
 // 알림 창에 보여 줄 값 (글자로만): 스위치는 켜짐/꺼짐, 템플릿은 이름, SNS는 주소, 긴 글은 30자에서 …로 줄임
 function shownValue(key, value) {
   if (['showPhone', 'showEmail', 'showSns', 'showPortfolio'].includes(key)) return value !== false ? '켜짐' : '꺼짐';
+  if (key === 'allowSearch') return value === true ? '켜짐' : '꺼짐'; // 공개 스위치와 달리 처음에 꺼져 있음
   if (key === 'photo') return value ? '사진 있음' : '사진 없음'; // 파일 id는 사람이 읽을 값이 아님
   let text = String(value || '').trim();
   if (key === 'template') text = TEMPLATE_NAMES[value] || text;
@@ -818,6 +821,7 @@ function publicData(card) {
     });
   }
   data.updatedAt = card.updatedAt;
+  if (API.hasCounter() && card.statId) data.sid = card.statId; // Vercel 조회수 카운터: 이 명함의 조회를 셀 공개 값 (알아도 통계는 못 읽음)
   return data;
 }
 
@@ -831,10 +835,14 @@ function cardUrl(card) {
   return page.href;
 }
 
-// QR 코드에 넣을 주소: 서버 모드는 끝에 ?src=qr을 붙여서 QR로 연 횟수를 따로 셈 (복사·공유는 cardUrl)
+// QR 코드에 넣을 주소: ?src=qr을 붙여서 QR로 연 횟수를 따로 셈 (복사·공유는 cardUrl)
+//   서버 모드: /c/주소?src=qr, Vercel 조회수 카운터가 있는 데모: view.html?src=qr#…, 그 밖의 데모: cardUrl 그대로
 function qrUrl(card) {
   if (API.isServer()) return card.slug ? API.cardUrl(card.slug, 'qr') : '';
-  return cardUrl(card);
+  if (!API.hasCounter() || !card.statId) return cardUrl(card);
+  const page = new URL(cardUrl(card));
+  page.searchParams.set('src', 'qr');               // # 앞에 붙음 (view_script.js가 센 뒤 주소창에서 지움)
+  return page.href;
 }
 
 // 명함 지우기 (확인 창에서 '지우기'를 눌러야 지움)
@@ -1170,27 +1178,60 @@ menuSheet.addEventListener('click', function (event) {
 
 // ===== 4. 통계 숫자와 그래프 =====
 // 서버 모드: 서버가 센 실제 기록(API.stats)을 쓴다. 명함 페이지가 열리거나 버튼을 누르면 서버가 날짜별로 1씩 센다.
-// 데모 모드: 서버가 없어서 실제 조회 기록을 모을 수 없다. 대신 '명함 id + 날짜'로 항상 같은 값이 나오는 난수를 만들어
+// Vercel에 올린 데모(조회수 카운터가 있음, API.hasCounter()): 명함은 브라우저에 있지만 조회·클릭 수는 실제로 센다.
+//   명함마다 statKey(비밀값)와 statId(공개 값)를 두고, 명함 주소에는 statId만 넣는다 (api/counter.js, docs/VERCEL.md)
+// 그 밖의 데모 모드: 실제 조회 기록을 모을 수 없다. 대신 '명함 id + 날짜'로 항상 같은 값이 나오는 난수를 만들어
 // 그럴듯한 예시 통계를 보여 준다. (같은 명함·같은 날짜면 새로고침해도 숫자가 그대로)
 const STATS_DAYS = 180;              // 서버에서 받아 오는 기간: 90일을 고르면 그 전 90일과도 비교하므로 180일치
 const STATS_REFRESH_MS = 30 * 1000;  // 통계를 다시 받아 오는 최소 간격 (30초)
-let serverStats = null;   // 서버 모드: API.stats 결과 { from, to, cards: { 명함 id: { 'YYYY-MM-DD': { views, qr, … } } } }
+const COUNTER_BATCH = 50;            // 조회수 카운터에 한 번에 물어보는 명함 수 (api/counter.js의 MAX_KEYS)
+let serverStats = null;   // 실제 기록: { from, to, cards: { 명함 id: { 'YYYY-MM-DD': { views, qr, … } } } }
 let statsLoadedAt = 0;    // 통계를 마지막으로 받은 시각 (ms, 0이면 아직 못 받음)
 let statsError = null;    // 마지막으로 받아 오다 실패한 오류 (성공하면 null)
 let statsJob = null;      // 받아 오는 중인 요청 (Promise)
 
-// 통계의 '오늘': 서버 모드는 서버가 알려 준 날짜(한국 날짜, 서버가 기록을 나누는 기준), 데모 모드는 이 컴퓨터의 날짜
-function statsToday() {
-  const to = serverStats && /^\d{4}-\d{2}-\d{2}$/.test(serverStats.to) ? serverStats.to.split('-').map(Number) : null;
-  return API.isServer() && to ? new Date(to[0], to[1] - 1, to[2]) : new Date();
+// 실제 기록을 쓰는지: 서버 모드, 또는 Vercel 조회수 카운터가 있는 데모 (그 밖의 데모는 예시 숫자)
+function realStats() {
+  return API.isServer() || API.hasCounter();
 }
 
-// 서버 모드: 통계를 서버에서 다시 받아 옴 (force가 아니면 30초 안에 받은 적이 있을 때 그대로 둠)
+// 통계의 '오늘': 실제 기록은 서버가 알려 준 날짜(한국 날짜, 기록을 나누는 기준), 예시 숫자는 이 컴퓨터의 날짜
+function statsToday() {
+  const to = serverStats && /^\d{4}-\d{2}-\d{2}$/.test(serverStats.to) ? serverStats.to.split('-').map(Number) : null;
+  return realStats() && to ? new Date(to[0], to[1] - 1, to[2]) : new Date();
+}
+
+// 실제 기록 받아 오기 → Promise<{ from, to, cards: { 명함 id: … } }>
+//   서버 모드: API.stats / 조회수 카운터: 명함마다의 statKey로 물어보고, statId로 온 결과를 명함 id로 바꿈 (50장씩 나눠 보냄)
+function fetchStats() {
+  if (API.isServer()) return API.stats(STATS_DAYS);
+  const keyed = cards.filter(function (card) {
+    return card.statKey && card.statId;
+  });
+  if (keyed.length === 0) return Promise.resolve({ from: '', to: '', cards: {} });
+  const batches = [];
+  for (let i = 0; i < keyed.length; i += COUNTER_BATCH) batches.push(keyed.slice(i, i + COUNTER_BATCH));
+  return Promise.all(batches.map(function (batch) {
+    return API.counterStats(batch.map(function (card) {
+      return card.statKey;
+    }), STATS_DAYS);
+  })).then(function (results) {
+    const merged = { from: results[0].from, to: results[0].to, cards: {} };
+    keyed.forEach(function (card) {
+      results.forEach(function (data) {
+        if (data && data.cards && data.cards[card.statId]) merged.cards[card.id] = data.cards[card.statId];
+      });
+    });
+    return merged;
+  });
+}
+
+// 실제 기록을 다시 받아 옴 (force가 아니면 30초 안에 받은 적이 있을 때 그대로 둠)
 function refreshStats(force) {
-  if (!API.isServer()) return Promise.resolve();
+  if (!realStats()) return Promise.resolve();
   if (statsJob) return statsJob;                         // 이미 받아 오는 중
   if (!force && statsLoadedAt > 0 && Date.now() - statsLoadedAt < STATS_REFRESH_MS) return Promise.resolve();
-  statsJob = API.stats(STATS_DAYS).then(function (data) {
+  statsJob = fetchStats().then(function (data) {
     serverStats = data;
     statsLoadedAt = Date.now();
     statsError = null;
@@ -1237,7 +1278,7 @@ document.addEventListener('visibilitychange', function () {
 });
 window.addEventListener('focus', refreshCardsFromServer);   // 다른 창에 있다가 이 창을 누른 경우
 
-// 서버 모드: 서버가 센 하루 숫자 (기록이 없는 날은 모두 0)
+// 실제 기록의 하루 숫자 (기록이 없는 날은 모두 0)
 function realDayStats(card, date) {
   const days = serverStats && serverStats.cards ? serverStats.cards[card.id] : null;
   const counts = days ? days[dateKey(date)] : null;
@@ -1266,9 +1307,9 @@ function seeded(text) {
   return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 }
 
-// 명함 한 장의 하루 통계 (서버 모드: 실제 기록, 데모 모드: 아래의 예시 숫자)
+// 명함 한 장의 하루 통계 (서버 모드·조회수 카운터: 실제 기록, 그 밖의 데모 모드: 아래의 예시 숫자)
 function dayStats(card, date) {
-  if (API.isServer()) return realDayStats(card, date);
+  if (realStats()) return realDayStats(card, date);
   const key = card.id + '|' + dateKey(date);
   function rand(n) {
     return seeded(key + '|' + n);
@@ -1680,7 +1721,7 @@ function renderHomeStats() {
   const before = periodStats(cards, 7, 7).total;          // 그 전 7일
   renderKpis(document.getElementById('homeKpis'), now, before, '그 전 7일', true); // 통계 화면과 같은 말 ('그 전 7일보다 …')
   setChart(homeChart, dailyPoints(periodStats(cards, 14, 0).daily), '최근 14일 조회수');
-  renderShareCard(API.isServer() && now.views === 0);    // 실제 기록이 아직 없으면 '명함을 나눠 보세요'
+  renderShareCard(realStats() && now.views === 0);       // 실제 기록이 아직 없으면 '명함을 나눠 보세요'
 }
 
 // '명함을 나눠 보세요' 상자: 가장 최근 명함의 QR과 주소 복사 (서버 모드에서 최근 7일 조회가 0번일 때)
@@ -2164,7 +2205,7 @@ function renderPhotoField() {
   photoPreview.replaceChildren();
   icon(photoPreview, 'fa-solid fa-user');                // 사진이 없을 때(또는 불러오는 동안) 보이는 사람 아이콘
   if (draft.photo) showPhoto(photoPreview, draft.photo, ''); // template_script.js. 이 동그라미는 장식 (옆 명함 미리보기가 같은 사진을 보여 줌)
-  if (!photoPick.hasAttribute('aria-busy')) photoPick.textContent = draft.photo ? '사진 바꾸기' : '사진 고르기';
+  if (!photoPick.hasAttribute('aria-busy')) photoPick.textContent = '사진 추가'; // 사진이 있어도 같은 말 (새로 고르면 지금 사진을 바꿈)
   photoRemove.hidden = !draft.photo;
   photoRemove.disabled = photoBusy;
 }
@@ -2261,7 +2302,7 @@ photoInput.addEventListener('change', function () {
   if (file) usePhoto(file);
 });
 
-// 사진 빼기: 명함에는 다시 이름 첫 글자가 보임 (발행·반영해야 명함에 들어감)
+// 사진 삭제: 명함에는 다시 이름 첫 글자가 보임 (발행·반영해야 명함에 들어감)
 photoRemove.addEventListener('click', function () {
   const oldPhoto = draft.photo;
   draft.photo = '';
@@ -2270,7 +2311,7 @@ photoRemove.addEventListener('click', function () {
   renderPhotoField();
   updatePreview();
   saveDraftSoon();
-  photoPick.focus();                                     // 누른 버튼이 사라졌으니 고르기 버튼으로
+  photoPick.focus();                                     // 누른 버튼이 사라졌으니 '사진 추가' 버튼으로
 });
 
 
@@ -2498,6 +2539,15 @@ publishBtn.addEventListener('click', function () {
   const card = applyDraft();
   saveCards();
   dropUnusedPhoto(oldPhoto);           // 사진을 바꾸거나 뺐으면 예전 사진은 이 브라우저 보관함에서 지움
+  if (API.hasCounter() && !card.statId) {
+    // Vercel 조회수 카운터: 새 명함의 조회수 키를 만든 뒤에 주소·QR을 보여 줌 (주소에 statId가 들어가야 셀 수 있음)
+    const done = setBusy(publishBtn, '발행 중…');
+    ensureStatKeys().then(function () {
+      done();
+      finishPublish(card, !before);
+    });
+    return;
+  }
   finishPublish(card, !before);
 });
 
@@ -3242,7 +3292,7 @@ function renderStatsPage() {
   const t = now.total;
 
   renderKpis(document.getElementById('statsKpis'), t, before.total, '그 전 ' + statsDays + '일', false);
-  document.getElementById('statsZero').hidden = !(API.isServer() && t.views === 0); // 실제 기록이 없으면 어떻게 세는지 안내
+  document.getElementById('statsZero').hidden = !(realStats() && t.views === 0); // 실제 기록이 없으면 어떻게 세는지 안내
   setChart(document.getElementById('statsChart'), weekly ? weeklyPoints(now.daily) : dailyPoints(now.daily),
     '최근 ' + statsDays + '일 조회수' + (weekly ? ' (주별 합계)' : ''));
   document.getElementById('statsChartSub').textContent = '최근 ' + statsDays + '일 · ' + (weekly ? '주별 합계' : '날짜별') +
@@ -3302,9 +3352,53 @@ function renderPrivacyPage() {
     box.checked = card[key] !== false;
     document.querySelector('[data-hint="' + key + '"]').textContent = visibilityHint(card, key);
   });
+  if (API.isServer()) renderSearchSwitch(card);
 
   renderCard(document.getElementById('privacyPreview'), publicData(card));
 }
+
+// 검색 허용 스위치 (서버 모드만 보임): 켜면 서버가 이 명함의 /c/ 페이지에서 noindex를 빼서 검색 로봇이 검색 결과에 올릴 수 있음
+// 실제로 검색에 올라가는지는 검색엔진이 정하고, 이 서비스는 검색엔진에 직접 등록하지 않는다 (아래 안내 3단계)
+const searchBox = document.getElementById('pvSearch');
+
+function renderSearchSwitch(card) {
+  const on = card.allowSearch === true;
+  searchBox.checked = on;
+  document.getElementById('pvSearchSub').textContent = on
+    ? '검색 로봇이 이 명함을 읽고 검색 결과에 올릴 수 있어요'
+    : '검색 결과에 올리지 말라는 표시(noindex)를 붙여 두었어요';
+  // 확인용 검색어: 'site:' + 주소에서 https://를 뺀 것 (예: site:example.com/c/abc1234)
+  document.getElementById('searchQuery').textContent = 'site:' + (card.slug ? API.cardUrl(card.slug).replace(/^https?:\/\//, '') : '명함 주소');
+}
+
+// 검색 허용을 바꿔 저장 (고친 날짜는 그대로: 받는 사람에게 보이는 내용이 바뀐 것이 아니라서)
+function setAllowSearch(card, on) {
+  card.allowSearch = on;
+  saveCards();
+  refreshAll();
+  statusAfterSave(document.getElementById('searchStatus'), card,
+    on ? '검색을 허용하는 중이에요…' : '검색을 막는 중이에요…',
+    on ? '검색 로봇을 허용했어요. 검색 결과에 나오기까지 며칠에서 몇 주 걸릴 수 있어요.'
+      : '검색 로봇을 막았어요. 이미 검색 결과에 있으면 로봇이 다시 읽을 때 빠져요.');
+}
+
+searchBox.addEventListener('change', function () {
+  const card = currentCard();
+  if (!card) return;
+  if (!searchBox.checked) {                     // 끄기는 바로 (검색에서 빼는 쪽이라 물어볼 필요 없음)
+    setAllowSearch(card, false);
+    return;
+  }
+  searchBox.checked = false;                    // 확인 창에서 '검색 허용'을 누를 때까지는 꺼진 채로
+  askConfirm('검색 결과에 나와도 괜찮나요?',
+    '켜면 이 명함에 공개한 이름·직함·회사와 연락처가 구글 같은 검색 결과에 나올 수 있어요. 다시 끄더라도 검색 결과에서 빠지기까지 며칠 걸릴 수 있어요.',
+    '검색 허용'
+  ).then(function (ok) {
+    const now = currentCard();                  // 창이 열린 사이 다른 명함을 골랐으면 처음 명함에만 적용
+    if (ok && findCard(card.id)) setAllowSearch(card, true);
+    else if (now) renderSearchSwitch(now);
+  });
+});
 
 // 내 데이터 요약
 function renderDataSummary() {
@@ -4887,7 +4981,10 @@ let unauthorizedReady = false;   // 로그인 만료 알림을 한 번만 등록
 function boot() {
   API.detect().then(function (mode) {
     document.body.dataset.appMode = mode;                // CSS가 data-mode="local"·"server" 안내를 골라 보여 줌
-    if (mode === 'server') return bootServer();
+    if (mode === 'server') {
+      document.body.dataset.stats = 'real';              // 실제 통계: data-stats-only="real" 안내(받은 시각·새로 고침)가 보임
+      return bootServer();
+    }
     return bootLocal();
   }).catch(showBootError);
 }
@@ -4898,8 +4995,50 @@ function bootLocal() {
   cards = loadCards();
   if (cards.length > 0) saveCards();                     // 예전 형식으로 저장돼 있었으면 새 형식으로 옮겨 둠
   initCompany(readJson(COMPANY_KEY));
-  return loadDemoCards().then(function () {
+  return Promise.all([loadDemoCards(), API.detectCounter()]).then(function (results) {
+    if (!results[1]) return null;                        // 조회수 카운터가 없는 곳(GitHub Pages, 파일로 연 페이지 등): 예시 통계
+    document.body.dataset.stats = 'real';                // Vercel 데모: 조회수만 실제로 셈
+    return ensureStatKeys().then(loadFirstStats);
+  }).then(function () {
     finishBoot();
+  });
+}
+
+// ----- Vercel 조회수 카운터의 명함별 키 (데모 모드) -----
+// statKey: 무작위 16바이트를 base64url로 쓴 22글자 비밀값 (이 브라우저의 명함 목록에만 저장, 통계를 읽을 때 보냄)
+// statId: statKey의 SHA-256을 base64url로 쓴 앞 16글자 (명함 주소에 넣는 공개 값, api/counter.js의 statIdOf와 같은 계산)
+const STAT_KEY_PATTERN = /^[A-Za-z0-9_-]{22}$/;
+
+function base64url(bytes) {
+  let binary = '';
+  bytes.forEach(function (byte) {
+    binary += String.fromCharCode(byte);
+  });
+  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+function statIdOf(statKey) {                             // → Promise<statId>
+  return crypto.subtle.digest('SHA-256', new TextEncoder().encode(statKey)).then(function (hash) {
+    return base64url(new Uint8Array(hash)).slice(0, 16);
+  });
+}
+
+// 키가 없거나 망가진 명함에 키를 만들어 저장 → Promise (실패해도 성공으로 끝남: 그 명함만 세지 않음)
+function ensureStatKeys() {
+  const missing = cards.filter(function (card) {
+    return !STAT_KEY_PATTERN.test(String(card.statKey || '')) || !/^[A-Za-z0-9_-]{16}$/.test(String(card.statId || ''));
+  });
+  if (missing.length === 0) return Promise.resolve();
+  return Promise.all(missing.map(function (card) {
+    const key = base64url(crypto.getRandomValues(new Uint8Array(16)));
+    return statIdOf(key).then(function (id) {
+      card.statKey = key;
+      card.statId = id;
+    });
+  })).then(function () {
+    saveCards();                                         // 데모 모드: localStorage에 바로 저장
+  }).catch(function () {
+    // 키를 못 만들면 그 명함은 예전처럼 sid 없는 주소가 됨
   });
 }
 
@@ -4958,7 +5097,7 @@ function bootServer() {
 
 // 처음 통계: 못 받아도 대시보드는 열고, 홈·통계 화면에 '못 받았어요'와 새로 고침 버튼을 보여 줌
 function loadFirstStats() {
-  return API.stats(STATS_DAYS).then(function (data) {
+  return fetchStats().then(function (data) {
     serverStats = data;
     statsLoadedAt = Date.now();
     statsError = null;

@@ -93,7 +93,8 @@
 
     <!-- 본문: 메뉴 하나당 section 하나. 처음엔 홈만 보이고 나머지는 hidden (card_script.js가 바꿔 줌)
          data-empty: 발행한 명함이 없을 때만 보임 / data-has-cards: 명함이 있을 때만 보임
-         data-mode="local": 데모 모드에서만 보임 / data-mode="server": 서버 모드에서만 보임 (card_style.css) -->
+         data-mode="local": 데모 모드에서만 보임 / data-mode="server": 서버 모드에서만 보임 (card_style.css)
+         data-stats-only="real": 실제 통계를 쓸 때만 보임 (서버 모드, Vercel 조회수 카운터가 있는 데모) -->
     <main class="content">
         <!-- ===== 홈 ===== -->
         <section data-page="home">
@@ -142,8 +143,8 @@
 
                 <div class="section-head">
                     <h2>최근 7일 요약</h2>
-                    <!-- 서버 모드: 언제 받은 통계인지 + 새로 고침 -->
-                    <span class="stats-sync" data-mode="server">
+                    <!-- 실제 통계(서버 모드, Vercel 조회수 카운터): 언제 받은 통계인지 + 새로 고침 -->
+                    <span class="stats-sync" data-stats-only="real">
                         <span class="stats-stamp" data-stats-stamp></span>
                         <button type="button" class="btn btn-ghost btn-sm" data-stats-refresh><i class="fa-solid fa-arrows-rotate" aria-hidden="true"></i> 새로 고침</button>
                     </span>
@@ -312,8 +313,8 @@
                                 <span class="photo-preview" id="fPhotoPreview" aria-hidden="true"></span>
                                 <div class="photo-side">
                                     <div class="photo-buttons">
-                                        <button type="button" class="btn btn-ghost btn-sm" id="fPhotoPick" aria-describedby="fPhotoHelp fPhotoError">사진 고르기</button>
-                                        <button type="button" class="btn btn-ghost btn-sm" id="fPhotoRemove" hidden>사진 빼기</button>
+                                        <button type="button" class="btn btn-ghost btn-sm" id="fPhotoPick" aria-describedby="fPhotoHelp fPhotoError">사진 추가</button>
+                                        <button type="button" class="btn btn-ghost btn-sm" id="fPhotoRemove" hidden>사진 삭제</button>
                                     </div>
                                     <p class="field-help" id="fPhotoHelp">JPG·PNG·WEBP 사진의 가운데를 정사각형으로 잘라 넣어요. 위치 정보 같은 사진 속 정보는 빼고 저장해요.</p>
                                 </div>
@@ -671,8 +672,8 @@
             </div>
 
             <div class="stack" data-has-cards hidden>
-                <!-- 서버 모드: 실제 기록 안내 + 언제 받은 통계인지 + 새로 고침 -->
-                <div class="notice notice-wide" data-mode="server">
+                <!-- 실제 통계(서버 모드, Vercel 조회수 카운터): 실제 기록 안내 + 언제 받은 통계인지 + 새로 고침 -->
+                <div class="notice notice-wide" data-stats-only="real">
                     <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
                     <span class="notice-text">명함이 열린 횟수와 누른 버튼을 날짜별 숫자로만 모아요. 검색 로봇이 연 것과, 같은 사람이 30분 안에 다시 연 것은 빼고 세요. 그래서 대략적인 숫자예요. <a href="policy.html#privacy-stats" target="_blank" rel="noopener">통계를 어떻게 모으나요?<span class="sr-only"> (새 창)</span></a></span>
                     <span class="stats-sync">
@@ -696,13 +697,13 @@
 
                 <ul class="kpi-list" id="statsKpis"></ul>
 
-                <!-- 서버 모드에서 고른 기간에 조회가 0번일 때: 어떻게 세는지 알려 줌 -->
+                <!-- 실제 통계에서 고른 기간에 조회가 0번일 때: 어떻게 세는지 알려 줌 -->
                 <div class="box" id="statsZero" hidden>
                     <h2>아직 이 기간에 명함이 열린 기록이 없어요</h2>
                     <p class="box-desc">명함 주소나 QR을 나눠 주면 여기에 숫자가 쌓여요. 이렇게 세요.</p>
                     <ul class="tip-list">
                         <li><i class="fa-solid fa-qrcode" aria-hidden="true"></i><span><strong>QR 스캔·링크</strong>로 명함 페이지가 열릴 때마다 한 번씩 세고, 어디서 왔는지도 나눠 세요.</span></li>
-                        <li><i class="fa-solid fa-user-slash" aria-hidden="true"></i><span><strong>내가 내 명함을 연 것</strong>(로그인한 브라우저)과 <strong>검색 로봇</strong>은 세지 않아요.</span></li>
+                        <li><i class="fa-solid fa-user-slash" aria-hidden="true"></i><span><strong>내가 내 명함을 연 것</strong><span data-mode="server">(로그인한 브라우저)</span><span data-mode="local">(명함을 만든 이 브라우저)</span>과 <strong>검색 로봇</strong>은 세지 않아요.</span></li>
                         <li><i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i><span>같은 사람이 <strong>30분 안에 다시 열면</strong> 한 번만 세요.</span></li>
                     </ul>
                     <div class="btn-row">
@@ -793,6 +794,27 @@
                                     </label>
                                 </div>
                                 <p class="copy-status" id="privacyStatus" role="status"></p>
+                            </div>
+
+                            <!-- 검색 허용 (서버 모드만): 켜면 서버가 /c/주소 페이지의 noindex를 빼서 검색 로봇이 검색 결과에 올릴 수 있게 함 (server/cards.js isSearchable)
+                                 데모 모드의 view.html#… 주소는 # 뒤를 검색엔진이 읽지 않아서 명함마다 검색에 올릴 수 없으므로 두지 않는다 -->
+                            <div class="box" data-mode="server">
+                                <h2>검색 허용</h2>
+                                <p class="box-desc">처음에는 꺼져 있어요. 켜면 구글 같은 검색엔진의 로봇이 이 명함 페이지를 읽고 검색 결과에 올릴 수 있어요.</p>
+                                <div class="switch-list">
+                                    <label class="switch-row">
+                                        <span class="switch-text"><strong id="pvSearchName">검색 로봇 허용</strong><span class="switch-sub" id="pvSearchSub"></span></span>
+                                        <input type="checkbox" class="switch" role="switch" id="pvSearch" aria-labelledby="pvSearchName" aria-describedby="pvSearchSub">
+                                    </label>
+                                </div>
+                                <p class="copy-status" id="searchStatus" role="status"></p>
+                                <h3 class="sub-title">검색에 나오게 하려면</h3>
+                                <ol class="tip-list" role="list">
+                                    <li><i class="fa-solid fa-toggle-on" aria-hidden="true"></i><span><strong>검색 로봇 허용</strong>을 켜요.</span></li>
+                                    <li><i class="fa-solid fa-share-nodes" aria-hidden="true"></i><span><strong>블로그·SNS 프로필</strong>처럼 누구나 보는 곳에 명함 주소를 올려요. 검색 로봇은 링크를 따라와서 명함을 찾아요.</span></li>
+                                    <li><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i><span><strong>며칠에서 몇 주 뒤</strong> 구글 검색창에 <code class="search-query" id="searchQuery">site:명함 주소</code>를 넣어 나오는지 확인해요.</span></li>
+                                </ol>
+                                <p class="note">언제 올릴지는 검색엔진이 정해요. 이 서비스가 검색엔진에 명함을 직접 등록하지는 않아요. 끄면 로봇이 다음에 다시 읽을 때 검색 결과에서 빠져요.</p>
                             </div>
                         </div>
 

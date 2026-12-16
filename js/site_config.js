@@ -9,5 +9,6 @@ const SITE = {
   operatorName: '',           // 운영하는 사람 또는 회사 이름 (개인정보 보호책임자 칸에도 쓰임) 예: '하늘스튜디오'
   contactEmail: '',           // 문의·권리 행사·비밀번호 분실 문의를 받을 이메일 (누르면 메일이 열리는 링크가 됨) 예: 'help@example.com'
   effectiveDate: '',          // 약관과 처리방침을 적용하기 시작하는 날짜 예: '2026년 12월 1일'
-  hostingProvider: ''         // 서버를 맡긴 업체 이름 (처리 위탁 표에 쓰임) 예: '○○클라우드'
+  hostingProvider: '',        // 서버를 맡긴 업체 이름 (처리 위탁 표에 쓰임) 예: '○○클라우드' (Vercel에 올렸으면 'Vercel Inc.')
+  statsProvider: ''           // 체험용 사이트(Vercel)의 조회수를 맡긴 업체 (채우면 처리 위탁 표에 줄이 생김) 예: 'Upstash, Inc.' — docs/VERCEL.md
 };

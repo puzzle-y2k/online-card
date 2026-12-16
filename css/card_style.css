@@ -39,6 +39,12 @@ body[data-app-mode="server"] [data-mode="local"] {
   display: none !important;
 }
 
+/* 실제 통계 안내(받은 시각·새로 고침 등): card_script.js가 실제 기록을 쓸 때(서버 모드, Vercel 조회수 카운터가 있는 데모)
+   body에 data-stats="real"을 붙이면 보이고, 예시 숫자를 보여 줄 때는 숨김 */
+body:not([data-stats="real"]) [data-stats-only="real"] {
+  display: none !important;
+}
+
 body {
   margin: 0;                   /* 브라우저 기본 여백(8px) 제거 */
   display: flex;               /* 메뉴 바와 본문을 가로로 나란히 */
@@ -2809,6 +2815,11 @@ code {                                 /* 글 속의 명령어 (node server.js) 
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 13px;
   white-space: nowrap;                 /* 'node server.js'가 줄 중간에서 끊기지 않게 */
+}
+
+code.search-query {                    /* 검색 허용 안내의 'site:명함 주소': 주소가 길면 좁은 휴대폰에서 넘치지 않게 줄을 바꿈 */
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 /* ===== 본문 바로가기 (키보드로 Tab을 처음 누르면 보임) ===== */

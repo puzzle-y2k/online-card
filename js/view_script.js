@@ -34,7 +34,7 @@
 
   // 명함을 열 수 없을 때 보여 줄 안내 (inactive는 회사 이름을 넣어야 해서 stateText에서 만듦)
   //   desc는 문장 목록: 한 문장씩 줄을 바꿔 보여 줌 (문장 중간에서 줄이 바뀌지 않게)
-  //   form: '주소를 고쳐서 다시 열기' 칸 (먼저 할 일). 보조 링크 '나도 무료로 온라인 명함 만들기'는 그 아래에 작게
+  //   form: '주소를 고쳐서 다시 열기' 칸 (먼저 할 일). 보조 링크 '무료 명함 만들기'는 그 아래에 작게
   //   명함을 여는 곳은 이 페이지 어디서나(안내 문장, 입력칸, 오류 문장) 대시보드와 같은 '주소'라고 부름
   const STATES = {
     missing: {                                               // 서버에 없는 주소 (지운 명함, 잘못 입력한 주소)
@@ -116,11 +116,29 @@
   const page = readPage();
   const serverPage = page.from === 'server';                // /c/주소로 연 페이지인지 (통계를 세는 곳)
 
+  // Vercel 조회수 카운터로 세는 데모 주소인지 (api/counter.js, docs/VERCEL.md)
+  //   명함을 만든 사이트에 조회수 함수가 있으면 주소(view.html#…)의 명함 정보에 공개 값 sid(statId)가 들어 있다
+  //   명함을 만든 브라우저(그 명함이 이 브라우저 localStorage에 있음)에서 연 것은 주인이 본 것이라 세지 않는다
+  const counterSid = !serverPage && page.status === 'ok' && hasApi && /^[A-Za-z0-9_-]{16}$/.test(String(page.card.sid || '')) ? page.card.sid : '';
+  const counterPage = Boolean(counterSid) && !isOwnCard(counterSid);
+
+  // 이 브라우저가 만든 명함인지: 대시보드(card_script.js)가 저장한 명함 목록 onlineCards에 같은 statId가 있는지
+  function isOwnCard(sid) {
+    try {
+      const list = JSON.parse(localStorage.getItem('onlineCards'));
+      return Array.isArray(list) && list.some(function (card) {
+        return card && card.statId === sid;
+      });
+    } catch (error) {
+      return false;                                         // 저장소를 못 읽으면 남이 연 것으로 봄
+    }
+  }
+
   // 서버 모드인지 알아보기 (포트폴리오 파일을 서버에서 받을지, 이 브라우저에서 꺼낼지 정할 때 씀)
   //   서버가 그린 페이지라도 API의 모드가 정해져야 template_script.js의 loadFile이 서버로 감
   const modeReady = hasApi ? API.detect() : Promise.resolve('local');
 
-  // '나도 무료로 온라인 명함 만들기' 링크: 서버 모드면 회원가입 화면, 데모 모드면 로그인 화면(test/test)
+  // '무료 명함 만들기' 링크: 서버 모드면 회원가입 화면, 데모 모드면 로그인 화면(test/test)
   function setSignupLinks(mode) {
     document.querySelectorAll('[data-signup]').forEach(function (link) {
       link.setAttribute('href', mode === 'server' ? 'index.html#signup' : 'index.html');
@@ -154,11 +172,8 @@
     cardBox.hidden = false;
     tools.hidden = false;
     promo.hidden = false;
-    if (serverPage) {
-      footerNote.hidden = false;                            // 열람 통계 안내: 통계를 세는 /c/ 페이지에서만
-    } else {
-      addHeadTags(data);                                    // 주소 모드: 탭 제목·공유용 정보를 여기서 넣음 (서버 모드는 서버가 이미 넣음)
-    }
+    footerNote.hidden = !(serverPage || counterSid);        // 열람 통계 안내: 통계를 세는 페이지(/c/ 주소, 조회수 카운터가 있는 데모 주소)에서만
+    if (!serverPage) addHeadTags(data);                     // 주소 모드: 탭 제목·공유용 정보를 여기서 넣음 (서버 모드는 서버가 이미 넣음)
 
     cardBox.addEventListener('click', onCardClick);         // 명함 안의 버튼은 이벤트 위임으로 한 번에 처리
     cardBox.addEventListener('auxclick', onCardAuxClick);
@@ -324,19 +339,24 @@
   });
 
 
-  // ===== 3. 통계 보내기 (서버 모드만) =====
+  // ===== 3. 통계 보내기 (서버 모드, 또는 Vercel 조회수 카운터가 있는 데모 주소) =====
   const query = new URLSearchParams(location.search);
   const visitSource = query.get('src') || '';                  // 어디서 왔는지 표시 (QR로 열면 'qr')
 
-  // 통계 한 건 보내기: 주소 모드·데모 모드에서는 아무것도 보내지 않음
+  // 통계 한 건 보내기: 서버 모드는 서버로, 카운터가 있는 데모 주소는 /api/counter로. 그 밖(파일로 연 데모 등)은 보내지 않음
   function track(type, extra) {
-    if (!serverPage || page.status !== 'ok' || !page.slug || !hasApi) return;
-    API.track(page.slug, type, extra || {});                // 기다리지 않고 보내기만 함 (실패해도 화면은 그대로)
+    if (page.status !== 'ok' || !hasApi) return;
+    const info = extra || {};
+    if (serverPage) {
+      if (page.slug) API.track(page.slug, type, info);      // 기다리지 않고 보내기만 함 (실패해도 화면은 그대로)
+    } else if (counterPage) {
+      API.countEvent(counterSid, type, info.src);           // 명함 주인의 브라우저에서 연 것은 counterPage가 false라 보내지 않음
+    }
   }
 
   // 명함이 열렸다고 알림 (한 번만)
   function sendView() {
-    if (!serverPage) return;
+    if (!serverPage && !counterSid) return;
     function send() {
       track('view', { src: visitSource });                  // 서버가 QR·링크 가운데 하나로 나눔
       cleanAddress();

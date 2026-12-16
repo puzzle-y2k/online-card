@@ -688,27 +688,28 @@ button.mcard-save {
   margin: 0;
   padding: 0;
   list-style: none;                  /* 목록 점 없앰 */
-  container-type: inline-size;       /* 목록 폭을 아래 @container가 재서, 좁으면 버튼을 다음 줄로 내림 */
+  container-type: inline-size;       /* 목록 폭을 아래 @container가 재서, 좁으면 배지와 간격을 줄임 */
 }
 
 .mcard-work {
   display: flex;
-  align-items: center;
+  align-items: center;               /* 배지 · 제목 · 버튼을 한 줄 가운데 높이에 맞춤 (버튼은 늘 오른쪽) */
   gap: 12px;
   padding: 12px 0;
   border-bottom: 1px solid var(--c-line); /* 항목 사이 가는 선 */
 }
 
-/* 목록이 좁을 때(만들기 화면의 320px 미리보기, 작은 휴대폰): 보기·받기 버튼을 제목 아래 줄로 내려 제목이 넓게 보이게 */
+/* 목록이 좁을 때(만들기 화면의 320px 미리보기, 휴대폰): 보기·받기 버튼은 그대로 오른쪽에 두고,
+   파일 종류 배지와 사이 간격만 줄여서 제목이 들어갈 자리를 넓힘 */
 @container (max-width: 339px) {
   .mcard-work {
-    flex-wrap: wrap;                 /* 버튼 묶음이 다음 줄로 넘어갈 수 있게 */
-    row-gap: 10px;                   /* 제목 줄과 버튼 줄 사이 */
+    gap: 10px;
   }
 
-  .mcard-work-buttons {
-    flex-basis: 100%;                /* 버튼 묶음이 한 줄을 다 차지 */
-    padding-left: 54px;              /* 배지(42px) + 사이(12px)만큼 들여서 제목과 왼쪽을 맞춤 */
+  .mcard-work-badge {
+    width: 36px;                     /* 42px → 36px ('HWP' 세 글자도 한 줄에 들어감) */
+    height: 36px;
+    border-radius: 9px;
   }
 }
 
@@ -759,26 +760,34 @@ button.mcard-save {
 
 .mcard-work-buttons {
   display: flex;
-  flex-shrink: 0;
-  gap: 8px;                          /* 보기·받기 사이를 띄워 잘못 누르지 않게 (4px → 8px) */
+  flex-shrink: 0;                    /* 제목이 길어도 버튼은 줄어들지 않고 오른쪽에 그대로 */
+  gap: 8px;                          /* 보기·받기 사이를 띄워 잘못 누르지 않게 */
 }
 
 .mcard-work-btn {
+  position: relative;                /* 누름 영역(::after)을 버튼 위아래로 넓히는 기준 */
   display: inline-flex;              /* 글자를 버튼 가운데에 */
   align-items: center;
   justify-content: center;
-  min-width: 60px;                   /* '보기'·'받기' 두 글자 버튼도 누르기 좋은 너비 */
-  min-height: 44px;                  /* 손가락으로 누르기 좋은 높이 (44px 이상) */
-  padding: 0 14px;
+  min-width: 44px;                   /* 누름 영역 너비 44px 이상 */
+  min-height: 34px;                  /* 눈에 보이는 버튼은 작게 (누름 영역은 아래 ::after로 44px) */
+  padding: 0 10px;
   border: 1px solid var(--c-line-strong); /* 테두리만 있는 버튼이라 템플릿 배경 대비 3:1 이상인 테두리 */
-  border-radius: 10px;
+  border-radius: 8px;
   background-color: transparent;
   color: var(--c-text);
   font-family: inherit;
-  font-size: 15px;                   /* 버튼 글자는 15px 이상 (12px → 15px) */
+  font-size: 14px;                   /* 작은 버튼 글자 (12px 이하는 쓰지 않음) */
   font-weight: 700;
   line-height: 1.2;                  /* 한 줄 버튼 글자 */
+  white-space: nowrap;               /* '보기'·'받기'가 두 줄로 갈라지지 않게 */
   text-decoration: none;             /* 링크 밑줄 없앰 */
+}
+
+.mcard-work-btn::after {             /* 보이는 버튼(34px)보다 위아래로 5px씩 넓은 누름 영역 → 높이 44px (항목 위아래 여백 12px 안이라 옆 항목과 겹치지 않음) */
+  content: '';
+  position: absolute;
+  inset: -5px 0;
 }
 
 .mcard-work-btn.is-strong {          /* 받기: 연한 회색으로 채운 버튼 (꽉 찬 진한 버튼은 '연락처 저장' 하나만) */

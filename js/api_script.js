@@ -5,6 +5,7 @@
 //   API.detect()   → 'server'(서버 모드) 또는 'local'(데모 모드: test/test 로그인, localStorage 저장)
 //   API.isServer() → 서버 모드인지 (서버가 그려 준 공개 명함 페이지 /c/<주소>는 요청 없이 바로 서버 모드)
 //   API.loadConfig() → 서버 설정이 꼭 필요할 때 읽기 (공개 명함 페이지에서는 detect()가 설정을 읽지 않음)
+//   API.detectCounter() → 데모 모드인데 Vercel 조회수 함수(/api/counter)가 있는지 (있으면 조회수만 실제로 셈, docs/VERCEL.md)
 // 서버 함수들은 Promise를 돌려주고, 실패하면 API.ApiError(status, code, message, field)로 알린다.
 // message는 사용자에게 그대로 보여 줘도 되는 한국어 문장이다.
 
@@ -411,6 +412,71 @@ const API = (function () {
     return request('GET', '/api/stats?days=' + encodeURIComponent(days || 90), null);
   }
 
+  // ----- Vercel 조회수 카운터 (데모 모드에서만) -----
+  // Vercel에 올린 데모 사이트에는 조회수와 버튼 클릭 수만 세는 함수가 있다 (api/counter.js, 저장은 Upstash Redis).
+  // 서버 모드는 서버가 직접 세므로 쓰지 않는다. GitHub Pages·Live Server·파일로 연 페이지에는 이 함수가 없어서 예전처럼 예시 통계를 보여 준다.
+  let counterPromise = null;                 // detectCounter()도 한 번만 확인
+
+  // 조회수 함수가 있는지 → Promise<boolean> (GET /api/counter가 3초 안에 { ok: true }로 답하면 true)
+  //   저장소(Redis)가 아직 연결되지 않았어도 true: 통계 화면이 '불러오지 못했어요'라고 솔직히 알리게
+  function detectCounter() {
+    if (counterPromise) return counterPromise;
+    const web = location.protocol === 'http:' || location.protocol === 'https:';
+    const hashing = typeof crypto !== 'undefined' && Boolean(crypto.subtle); // 명함마다 statId를 만들 때 SHA-256이 필요 (https나 localhost에서만 있음)
+    if (api.mode === 'server' || !web || !hashing) {
+      api.counter = false;
+      counterPromise = Promise.resolve(false);
+      return counterPromise;
+    }
+    const controller = typeof AbortController === 'function' ? new AbortController() : null;
+    const timer = setTimeout(function () {
+      if (controller) controller.abort();     // 3초가 지나면 없는 것으로
+    }, DETECT_TIMEOUT);
+    counterPromise = fetch('/api/counter', {
+      cache: 'no-store',
+      headers: { Accept: 'application/json' },
+      signal: controller ? controller.signal : undefined
+    }).then(function (response) {
+      return response.ok && isJson(response) ? response.json() : null;
+    }).then(function (data) {
+      return Boolean(data && data.ok === true);
+    }, function () {
+      return false;                           // 404(함수 없음)·연결 실패·시간 초과
+    }).then(function (found) {
+      clearTimeout(timer);
+      api.counter = found;
+      return found;
+    });
+    return counterPromise;
+  }
+
+  // 조회수 함수를 쓰는 중인지 (detectCounter()가 끝난 뒤에 의미가 있음)
+  function hasCounter() {
+    return api.counter === true;
+  }
+
+  // 공개 명함(view.html#…)에서 일어난 일 하나를 알림 (기다리지 않고 보내기만 함, 실패해도 조용히 넘어감)
+  //   sid: 명함 주소에 들어 있는 공개 값 statId, type: 'view' · 'saves' · 'call' · …, src: 'qr'이면 QR로 연 것
+  function countEvent(sid, type, src) {
+    try {
+      fetch('/api/counter', {
+        method: 'POST',
+        keepalive: true,                       // 전화·문자 링크로 페이지를 떠나도 끝까지 보내짐
+        credentials: 'omit',                   // 쿠키가 필요 없음
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ type: type, sid: String(sid), src: String(src || '') })
+      }).catch(function () {});
+    } catch (sendError) {
+      // 보내지 못해도 화면은 그대로
+    }
+  }
+
+  // 내 명함들의 통계 (statKey는 명함을 만든 브라우저에만 있는 비밀값)
+  //   → { from, to, cards: { statId: { 'YYYY-MM-DD': { views, qr, link, saves, call, sms, email, sns, works } } } }
+  function counterStats(keys, days) {
+    return request('POST', '/api/counter-stats', { keys: keys, days: days || 90 });
+  }
+
   // ----- 기업 -----
   function getCompany() {
     return request('GET', '/api/company', null);           // → { company, cards: [{ key, slug, url, active }] }
@@ -457,6 +523,7 @@ const API = (function () {
     mode: 'unknown',     // detect() 뒤에 'server' 또는 'local' (서버가 그려 준 공개 명함 페이지에서는 처음부터 'server')
     user: null,          // 로그인한 사람 { id, name, email, createdAt } (me·login·signup 뒤에 채워짐)
     config: null,        // 서버 설정 (/api/config) — 서버 모드가 아니면 null. 공개 명함 페이지에서는 loadConfig()를 불러야 채워짐
+    counter: false,      // Vercel 조회수 함수를 쓰는지 (detectCounter() 뒤에 정해짐, 데모 모드에서만 true가 될 수 있음)
     ApiError: ApiError,
     detect: detect,
     isServer: isServer,
@@ -481,6 +548,10 @@ const API = (function () {
     loadFile: loadFile,
     deleteFile: deleteFile,
     stats: stats,
+    detectCounter: detectCounter,
+    hasCounter: hasCounter,
+    countEvent: countEvent,
+    counterStats: counterStats,
     getCompany: getCompany,
     saveCompany: saveCompany,
     deleteCompany: deleteCompany,
